@@ -54,6 +54,49 @@ namespace TranslatorApp.Tests.Services
                 Times.Once);
         }
 
+
+        [TestMethod]
+        public async Task TranslateAsync_WhenDanishImagePhrasesFlagIsOn_CallsImagePhraseService()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
+            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
+            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
+            var phrases = _fixture.Freeze<Mock<IImagePhraseService>>();
+            var sut = _fixture.Create<TranslationsService>();
+
+            await sut.TranslateAsync(word, "Danish", "Russian");
+
+            phrases.Verify(p => p.GenerateAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task TranslateAsync_WhenDanishImagePhrasesFlagIsOff_DoesNotImagePhraseService()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
+            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
+            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(false);
+            var phrases = _fixture.Freeze<Mock<IImagePhraseService>>();
+            var sut = _fixture.Create<TranslationsService>();
+
+            await sut.TranslateAsync(word, "Danish", "Russian");
+
+            phrases.Verify(p => p.GenerateAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task TranslateAsync_WhenSpanishWord_DoesNotImagePhraseService()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Spanish };
+            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
+            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
+            var phrases = _fixture.Freeze<Mock<IImagePhraseService>>();
+            var sut = _fixture.Create<TranslationsService>();
+
+            await sut.TranslateAsync(word, "Spanish", "Russian");
+
+            phrases.Verify(p => p.GenerateAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
         #endregion
 
         #region Tests for CreateTranslationInputFromWordModel
@@ -527,7 +570,7 @@ namespace TranslatorApp.Tests.Services
                     meaning.Translation.Should().NotBeEmpty(); // <-- should be translated
                     meaning.AlphabeticalPosition.Should().Be(originalMeaning.AlphabeticalPosition);
                     meaning.Tag.Should().Be(originalMeaning.Tag);
-                    meaning.ImageUrl.Should().Be(originalMeaning.ImageUrl);
+                    meaning.ImageUrl.Should().Be(originalWordModel.SourceLanguage == SourceLanguage.Danish ? null : originalMeaning.ImageUrl);
 
                     // Check examples
                     meaning.Examples.Should().BeEquivalentTo(originalMeaning.Examples);

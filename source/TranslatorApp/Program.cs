@@ -77,6 +77,7 @@ public static class Program
             // Add custom services
             builder.Services.AddScoped<ITranslationsService, TranslationsService>();
             builder.Services.AddScoped<IOpenAITranslationService, OpenAITranslationService>();
+            builder.Services.AddScoped<IImagePhraseService, ImagePhraseService>();
             builder.Services.AddScoped<ISoundService, SoundService>();
             builder.Services.AddScoped<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
             builder.Services.AddScoped<IValidator<WordModel>, WordModelValidator>();

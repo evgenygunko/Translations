@@ -32,7 +32,8 @@ namespace TranslatorApp.Models
         string? Tag,
         string? ImageUrl,
         string? LookupUrl,
-        IEnumerable<Example> Examples);
+        IEnumerable<Example> Examples,
+        string? ImageSearchPhrase = null);
 
     public record Example(
         string Original,

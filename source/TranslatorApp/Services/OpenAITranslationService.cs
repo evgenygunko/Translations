@@ -2,10 +2,6 @@
 
 using System.Diagnostics;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.Json.Schema;
-using System.Text.Json.Serialization;
 using OpenAI.Chat;
 using TranslatorApp.Exceptions;
 using TranslatorApp.Models;
@@ -81,7 +77,7 @@ Meaning output fields:
 - Add MeaningTranslation to each Meaning object, containing the translated version of Meaning.Text.");
 
             // Serialize input object to JSON and append to the prompt
-            string inputJson = JsonSerializer.Serialize(input, new JsonSerializerOptions { WriteIndented = true });
+            string inputJson = ChatCompletionJson.Serialize(input);
             prompt.AppendLine("Input JSON:");
             prompt.AppendLine(inputJson);
 
@@ -162,7 +158,7 @@ destination language: ""{destinationLanguage}""";
         private async Task<T?> CallOpenAIAsync<T>(string prompt, string model, CancellationToken cancellationToken)
         {
             List<ChatMessage> messages = new List<ChatMessage>() { new UserChatMessage(prompt) };
-            ChatCompletionOptions options = CreateChatCompletionOptions<T>();
+            ChatCompletionOptions options = ChatCompletionJson.CreateChatCompletionOptions<T>("translation_output");
             bool useLuna = model == "gpt-6-luna";
 
             if (useLuna)
@@ -178,35 +174,8 @@ destination language: ""{destinationLanguage}""";
 
             string json = completion.Content[0].Text;
 
-            var translations = JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions() { PropertyNameCaseInsensitive = true });
+            var translations = ChatCompletionJson.Deserialize<T>(json);
             return translations;
-        }
-
-        private static ChatCompletionOptions CreateChatCompletionOptions<T>()
-        {
-            JsonSerializerOptions jsonSerializerOptions = new(JsonSerializerOptions.Default)
-            {
-                UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-            };
-
-            JsonSchemaExporterOptions exporterOptions = new()
-            {
-                TreatNullObliviousAsNonNullable = true,
-            };
-
-            JsonNode schema = jsonSerializerOptions.GetJsonSchemaAsNode(typeof(T), exporterOptions);
-
-            BinaryData jsonSchema = BinaryData.FromString(schema.ToString());
-
-            var options = new ChatCompletionOptions()
-            {
-                ResponseFormat = ChatResponseFormat.CreateJsonSchemaFormat(
-                    jsonSchemaFormatName: "translation_output",
-                    jsonSchema: jsonSchema,
-                jsonSchemaIsStrict: true)
-            };
-
-            return options;
         }
 
         #endregion

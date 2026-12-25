@@ -8,6 +8,10 @@ When a class has more than one method with the same access modifier, group those
 
 In test classes, group all tests for the same method under test in one `#region Tests for <MethodName>` block, closed with `#endregion`. For example, put all tests for `DownloadSoundAsync` under `#region Tests for DownloadSoundAsync`. Use these regions in place of a general `Public Methods` region for tests. Keep helper methods in their own access-level groups following the rule above.
 
+## Coding conventions
+
+Always use named, strongly typed models. Ask the user for permission before using an anonymous type such as `new { ... }`, and wait for explicit approval.
+
 ## Validation
 
 - For backend changes, run `dotnet test` from this repository root.
