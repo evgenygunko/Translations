@@ -22,5 +22,6 @@
     <PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.1" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
     <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
+    <GlobalPackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="all" />
   </ItemGroup>
 </Project>

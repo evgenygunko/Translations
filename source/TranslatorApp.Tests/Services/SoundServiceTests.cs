@@ -16,17 +16,6 @@ namespace TranslatorApp.Tests.Services
     {
         private readonly IFixture _fixture = FixtureFactory.Create();
 
-        // FFMpegResult exposes only an internal constructor.
-        private static FFMpegResult CreateFFMpegResult(int exitCode, bool cancelled = false)
-        {
-            return (FFMpegResult)Activator.CreateInstance(
-                typeof(FFMpegResult),
-                BindingFlags.Instance | BindingFlags.NonPublic,
-                binder: null,
-                args: new object[] { exitCode, new[] { "FFmpeg diagnostic" }, cancelled },
-                culture: null)!;
-        }
-
         #region Tests for DownloadSoundAsync
 
         [TestMethod]
@@ -423,5 +412,16 @@ namespace TranslatorApp.Tests.Services
         }
 
         #endregion
+
+        // FFMpegResult exposes only an internal constructor.
+        private static FFMpegResult CreateFFMpegResult(int exitCode, bool cancelled = false)
+        {
+            return (FFMpegResult)Activator.CreateInstance(
+                typeof(FFMpegResult),
+                BindingFlags.Instance | BindingFlags.NonPublic,
+                binder: null,
+                args: new object[] { exitCode, new[] { "FFmpeg diagnostic" }, cancelled },
+                culture: null)!;
+        }
     }
 }

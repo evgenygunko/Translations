@@ -2,6 +2,12 @@
 
 This repository contains the ASP.NET Core translation API and parser backend.
 
+## Method organization
+
+When a class has more than one method with the same access modifier, group those methods in a region named `#region Public Methods`, `#region Internal Methods`, or `#region Private Methods` as appropriate. Close each region with `#endregion`. Apply the threshold separately to each access level and keep the regions in SA1202 order.
+
+In test classes, group all tests for the same method under test in one `#region Tests for <MethodName>` block, closed with `#endregion`. For example, put all tests for `DownloadSoundAsync` under `#region Tests for DownloadSoundAsync`. Use these regions in place of a general `Public Methods` region for tests. Keep helper methods in their own access-level groups following the rule above.
+
 ## Validation
 
 - For backend changes, run `dotnet test` from this repository root.
