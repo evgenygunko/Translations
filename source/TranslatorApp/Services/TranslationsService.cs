@@ -1,6 +1,7 @@
 ﻿// Ignore Spelling: App
 
 using TranslatorApp.Models;
+using TranslatorApp.Models.Translation;
 
 namespace TranslatorApp.Services
 {
@@ -58,15 +59,16 @@ namespace TranslatorApp.Services
 
             var translation = _openAITranslationService.TranslateAsync(translationInput, cancellationToken);
             Models.Translation.TranslationOutput? output;
+            MeaningImageUrls? imageUrls = null;
             if (wordModel.SourceLanguage == SourceLanguage.Danish)
             {
                 using var imageLookupCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                var danishArticlesTask = GetSpanishDictArticlesForDanishMeaningsAsync(translationInput.Definition, imageLookupCancellation.Token);
+                var danishImagesTask = GetDanishImagesAsync(translationInput.Definition, imageLookupCancellation.Token);
                 try
                 {
                     output = await translation;
                     imageLookupCancellation.CancelAfter(TimeSpan.FromSeconds(5));
-                    await danishArticlesTask;
+                    imageUrls = await danishImagesTask;
                 }
                 finally
                 {
@@ -79,7 +81,7 @@ namespace TranslatorApp.Services
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            return CreateWordModelFromTranslationOutput(wordModel, output);
+            return CreateWordModelFromTranslationOutput(wordModel, output, imageUrls);
         }
 
         #endregion
@@ -129,7 +131,10 @@ namespace TranslatorApp.Services
             return translationInput;
         }
 
-        internal WordModel CreateWordModelFromTranslationOutput(WordModel wordModel, Models.Translation.TranslationOutput? translationOutput)
+        internal WordModel CreateWordModelFromTranslationOutput(
+            WordModel wordModel,
+            Models.Translation.TranslationOutput? translationOutput,
+            MeaningImageUrls? imageUrls = null)
         {
             if (translationOutput == null && wordModel.SourceLanguage != SourceLanguage.Danish)
             {
@@ -163,14 +168,19 @@ namespace TranslatorApp.Services
 
                 foreach (var originalMeaning in originalContext.Meanings)
                 {
-                    string? translationRU = translationContext?.Meanings.FirstOrDefault(m => m.id == meaningsWithTranslations.Count + 1)?.MeaningTranslation;
+                    int meaningId = meaningsWithTranslations.Count + 1;
+                    string? translationRU = translationContext?.Meanings.FirstOrDefault(m => m.id == meaningId)?.MeaningTranslation;
+
+                    string? imageUrl = wordModel.SourceLanguage == SourceLanguage.Danish
+                        ? imageUrls?[contextId, meaningId]
+                        : originalMeaning.ImageUrl;
 
                     meaningsWithTranslations.Add(new Meaning(
                         Original: originalMeaning.Original,
                         Translation: translationDefinition == null ? originalMeaning.Translation : translationRU,
                         AlphabeticalPosition: originalMeaning.AlphabeticalPosition,
                         Tag: originalMeaning.Tag,
-                        ImageUrl: wordModel.SourceLanguage == SourceLanguage.Danish ? null : originalMeaning.ImageUrl,
+                        ImageUrl: imageUrl,
                         LookupUrl: originalMeaning.LookupUrl,
                         Examples: originalMeaning.Examples));
                 }
@@ -197,6 +207,32 @@ namespace TranslatorApp.Services
                 Expressions: wordModel.Expressions);
 
             return wordModelWithTranslations;
+        }
+
+        internal async Task<MeaningImageUrls?> GetDanishImagesAsync(
+            Models.Translation.DefinitionInput definition,
+            CancellationToken cancellationToken)
+        {
+            var articles = await GetSpanishDictArticlesForDanishMeaningsAsync(definition, cancellationToken);
+            if (cancellationToken.IsCancellationRequested || !articles.Any(article => article.Candidates.Count > 0))
+            {
+                return null;
+            }
+
+            try
+            {
+                return await _openAITranslationService.MatchIllustratedSensesAsync(definition, articles, cancellationToken)
+                    .WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not match illustrated SpanishDict senses to Danish meanings");
+                return null;
+            }
         }
 
         internal async Task<IReadOnlyList<SpanishDictArticle>> GetSpanishDictArticlesForDanishMeaningsAsync(

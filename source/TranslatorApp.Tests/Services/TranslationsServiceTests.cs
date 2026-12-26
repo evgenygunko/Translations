@@ -39,6 +39,54 @@ namespace TranslatorApp.Tests.Services
         #region Tests for TranslateAsync
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task TranslateAsync_WhenMatchingEnds_ReturnsTextAndOnlyConfirmedImages(bool matchingFails)
+        {
+            var definition = _fixture.Create<Definition>() with
+            {
+                Contexts =
+                [
+                    new Context("first", "1", [_fixture.Create<Meaning>(), _fixture.Create<Meaning>()]),
+                    new Context("second", "2", [_fixture.Create<Meaning>()])
+                ]
+            };
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish, Definition = definition };
+            var output = CreateOutputWithOneDefinition();
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            ai.Setup(s => s.TranslateAsync(It.IsAny<Translation.TranslationInput>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(output);
+            IReadOnlyList<Translation.EnglishSearchTerm> terms = [new Translation.EnglishSearchTerm(2, 1, "treasure")];
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<Translation.DefinitionInput>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(terms);
+            const string url = "https://example.org/treasure.jpg";
+            var candidate = new IllustratedTranslation("treasure", "noun", "hoard of wealth", "tesoro", null, [], url);
+            IReadOnlyList<SpanishDictArticle> articles = [new SpanishDictArticle(terms[0], [candidate])];
+            var dictionary = _fixture.Freeze<Mock<ISpanishDictService>>();
+            dictionary.Setup(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>())).ReturnsAsync(articles);
+            var match = ai.Setup(s => s.MatchIllustratedSensesAsync(It.IsAny<Translation.DefinitionInput>(), articles, It.IsAny<CancellationToken>()));
+            if (matchingFails)
+            {
+                match.ThrowsAsync(new InvalidOperationException("Matcher unavailable"));
+            }
+            else
+            {
+                var images = new Translation.MeaningImageUrls();
+                images.Add(2, 1, url);
+                match.ReturnsAsync(images);
+            }
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            var result = await sut.TranslateAsync(word, "Danish", "Russian");
+
+            ai.Verify(s => s.MatchIllustratedSensesAsync(It.IsAny<Translation.DefinitionInput>(), articles, It.IsAny<CancellationToken>()), Times.Once);
+            result.Definition.Headword.Translation.Should().Be(output.Definition.HeadwordTranslation);
+            var contexts = result.Definition.Contexts.ToArray();
+            contexts[0].Meanings.Should().OnlyContain(m => m.ImageUrl == null);
+            contexts[1].Meanings.Single().ImageUrl.Should().Be(matchingFails ? null : url);
+        }
+
+        [TestMethod]
         public async Task TranslateAsync_WhenSpanishDictTimesOut_ReturnsTheTextTranslation()
         {
             var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };

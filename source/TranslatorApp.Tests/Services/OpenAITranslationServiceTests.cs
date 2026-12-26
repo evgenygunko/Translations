@@ -135,6 +135,95 @@ namespace TranslatorApp.Tests.Services
 
         #endregion
 
+        #region Tests for MatchIllustratedSensesAsync
+
+        [TestMethod]
+        public async Task MatchIllustratedSensesAsync_WhenMeaningIdsRepeatAcrossContexts_MatchesInOneCallByBothIds()
+        {
+            var definition = new DefinitionInput(new HeadwordInput("skat", "substantiv", "", []),
+            [
+                new ContextInput(1, "værdier", [new MeaningInput(1, "samling af kostbarheder", "substantiv", ["en skjult skat"])]),
+                new ContextInput(2, "økonomi", [new MeaningInput(1, "betaling til staten", "substantiv", [])])
+            ]);
+            var treasure = SpanishDictPageParser.Parse(ReadSpanishDictPage("treasure"));
+            var tax = SpanishDictPageParser.Parse(ReadSpanishDictPage("tax"));
+            SpanishDictArticle[] articles =
+            [
+                new(new EnglishSearchTerm(2, 1, "tax"), tax),
+                new(new EnglishSearchTerm(1, 1, "treasure"), treasure)
+            ];
+            var client = new Mock<ChatClient>();
+            string? prompt = null;
+            client.Setup(c => c.CompleteChatAsync(It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.Is<ChatCompletionOptions>(o => o.ResponseFormat != null), It.IsAny<CancellationToken>()))
+                .Callback<IEnumerable<ChatMessage>, ChatCompletionOptions, CancellationToken>(
+                    (messages, _, _) => prompt = messages.Single().Content.Single().Text)
+                .ReturnsAsync(CreateChatCompletionFromString("""
+                    {"Matches":[
+                        {"ContextId":2,"MeaningId":1,"CandidateId":2},
+                        {"ContextId":1,"MeaningId":1,"CandidateId":1}
+                    ]}
+                    """));
+            var sut = new OpenAITranslationService(client.Object, Mock.Of<ILogger<OpenAITranslationService>>());
+
+            var images = await sut.MatchIllustratedSensesAsync(definition, articles, CancellationToken.None);
+
+            client.Verify(c => c.CompleteChatAsync(It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<ChatCompletionOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+            prompt.Should().Contain("samling af kostbarheder").And.Contain("betaling til staten")
+                .And.Contain("hoard of wealth").And.Contain("impuesto").And.Contain("gravar")
+                .And.Contain(treasure.Single().Examples.Single().TextEn!).And.NotContain("ImageUrl");
+            images[1, 1].Should().Be(treasure.Single().ImageUrl);
+            images[2, 1].Should().Be(tax.Single(t => t.PartOfSpeech == "noun").ImageUrl);
+        }
+
+        [TestMethod]
+        public async Task MatchIllustratedSensesAsync_WhenSelectionsAreUnclearOrInvalid_KeepsOnlyValidMatches()
+        {
+            var definition = new DefinitionInput(new HeadwordInput("skat", "substantiv", "", []),
+                [new ContextInput(1, null, Enumerable.Range(1, 6).Select(id => new MeaningInput(id, "betydning", null, [])))]);
+            var candidates = SpanishDictPageParser.Parse(ReadSpanishDictPage("treasure"));
+            var articles = Enumerable.Range(1, 6).Select(id =>
+                new SpanishDictArticle(new EnglishSearchTerm(1, id, "treasure"), candidates)).ToArray();
+            var client = new Mock<ChatClient>();
+            client.Setup(c => c.CompleteChatAsync(It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.IsAny<ChatCompletionOptions>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(CreateChatCompletionFromString("""
+                    {"Matches":[
+                        {"ContextId":1,"MeaningId":1,"CandidateId":null},
+                        {"ContextId":1,"MeaningId":2,"CandidateId":1},
+                        {"ContextId":1,"MeaningId":3,"CandidateId":99},
+                        {"ContextId":1,"MeaningId":4,"CandidateId":4},
+                        {"ContextId":1,"MeaningId":4,"CandidateId":null},
+                        {"ContextId":9,"MeaningId":1,"CandidateId":1},
+                        {"ContextId":1,"MeaningId":6,"CandidateId":6}
+                    ]}
+                    """));
+            var sut = new OpenAITranslationService(client.Object, Mock.Of<ILogger<OpenAITranslationService>>());
+
+            var images = await sut.MatchIllustratedSensesAsync(definition, articles, CancellationToken.None);
+
+            images.Count.Should().Be(1);
+            images[1, 6].Should().Be(candidates.Single().ImageUrl);
+        }
+
+        [TestMethod]
+        public async Task MatchIllustratedSensesAsync_WhenNoEligibleImages_SkipsOpenAI()
+        {
+            var definition = new DefinitionInput(new HeadwordInput("skat", "substantiv", "", []),
+                [new ContextInput(1, null, [new MeaningInput(1, "betaling til staten", null, [])])]);
+            var client = new Mock<ChatClient>();
+            var sut = new OpenAITranslationService(client.Object, Mock.Of<ILogger<OpenAITranslationService>>());
+
+            var images = await sut.MatchIllustratedSensesAsync(definition,
+                [new SpanishDictArticle(new EnglishSearchTerm(1, 1, "tax"), [])], CancellationToken.None);
+
+            images.Count.Should().Be(0);
+            client.VerifyNoOtherCalls();
+        }
+
+        #endregion
+
         #region Tests for GetTranslationSuggestionsAsync
 
         [TestMethod]
@@ -191,6 +280,12 @@ namespace TranslatorApp.Tests.Services
         #endregion
 
         #region Private Methods
+
+        private static string ReadSpanishDictPage(string word)
+        {
+            string path = Path.Combine(AppContext.BaseDirectory, "TestData", "SpanishDict", word + ".json");
+            return $"<script>window.SD_COMPONENT_DATA = {File.ReadAllText(path)};</script>";
+        }
 
         private static ClientResult<ChatCompletion> CreateChatCompletionFromJson(string jsonFileName)
         {
