@@ -78,6 +78,12 @@ public static class Program
             builder.Services.AddScoped<ITranslationsService, TranslationsService>();
             builder.Services.AddScoped<IOpenAITranslationService, OpenAITranslationService>();
             builder.Services.AddScoped<IImagePhraseService, ImagePhraseService>();
+            builder.Services.AddMemoryCache();
+            builder.Services.AddHttpClient<IWikimediaSearchService, WikimediaSearchService>(client =>
+            {
+                client.DefaultRequestHeaders.UserAgent.ParseAdd(BrowserHeaders.UserAgent);
+                client.MaxResponseContentBufferSize = 1024 * 1024;
+            });
             builder.Services.AddScoped<ISoundService, SoundService>();
             builder.Services.AddScoped<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();
             builder.Services.AddScoped<IValidator<WordModel>, WordModelValidator>();

@@ -1,0 +1,58 @@
+{
+  "query": {
+    "pages": [
+      {
+        "pageid": 63964332,
+        "ns": 6,
+        "title": "File:00 8327 Historisches Fahrrad.jpg",
+        "imagerepository": "local",
+        "imageinfo": [
+          {
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/62/00_8327_Historisches_Fahrrad.jpg/500px-00_8327_Historisches_Fahrrad.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+            "extmetadata": {
+              "ImageDescription": {
+                "value": "Bicycle of the company Adler, Germany, with three-speed gearshift. Used around the year 1938.",
+                "source": "commons-desc-page"
+              },
+              "LicenseShortName": {
+                "value": "CC BY-SA 4.0",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "LicenseUrl": {
+                "value": "https://creativecommons.org/licenses/by-sa/4.0",
+                "source": "commons-desc-page"
+              },
+              "Copyrighted": {
+                "value": "True",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "Restrictions": {
+                "value": "",
+                "source": "commons-desc-page",
+                "hidden": ""
+              },
+              "License": {
+                "value": "cc-by-sa-4.0",
+                "source": "commons-templates",
+                "hidden": ""
+              }
+            },
+            "mime": "image/jpeg"
+          }
+        ],
+        "contentmodel": "wikitext",
+        "pagelanguage": "en",
+        "pagelanguagehtmlcode": "en",
+        "pagelanguagedir": "ltr",
+        "touched": "2026-11-25T07:22:21Z",
+        "lastrevid": 961710340,
+        "length": 573,
+        "fullurl": "https://commons.wikimedia.org/wiki/File:00_8327_Historisches_Fahrrad.jpg",
+        "editurl": "https://commons.wikimedia.org/w/index.php?title=File:00_8327_Historisches_Fahrrad.jpg&action=edit",
+        "canonicalurl": "https://commons.wikimedia.org/wiki/File:00_8327_Historisches_Fahrrad.jpg"
+      }
+    ]
+  }
+}

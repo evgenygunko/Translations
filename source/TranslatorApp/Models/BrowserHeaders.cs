@@ -1,0 +1,6 @@
+namespace TranslatorApp.Models;
+
+internal static class BrowserHeaders
+{
+    internal const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36";
+}
