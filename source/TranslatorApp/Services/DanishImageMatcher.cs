@@ -12,8 +12,13 @@ internal sealed record ImageSelection(long? pageId);
 
 internal sealed record CandidateLabel(long pageId, string title, string description);
 
+public interface IDanishImageMatcher
+{
+    Task<ImageMatch> SelectAsync(ImagePhraseRequest article, ImagePhraseMeaning meaning, string? phrase, CancellationToken cancellationToken);
+}
+
 public sealed class DanishImageMatcher(IImagePhraseService generator, IWikimediaSearchService search,
-    [FromKeyedServices(DanishImageMatcher.Model)] ChatClient client, ILogger<DanishImageMatcher> logger)
+    [FromKeyedServices(DanishImageMatcher.Model)] ChatClient client, ILogger<DanishImageMatcher> logger) : IDanishImageMatcher
 {
     public const string Model = ImagePhraseService.Model;
     public const string PromptVersion = "1";
@@ -26,6 +31,8 @@ public sealed class DanishImageMatcher(IImagePhraseService generator, IWikimedia
         Reject unclear subjects, competing interpretations, and weak associations.
         Return the best supplied pageId or null if uncertain or none fits.
         """;
+
+    #region Public Methods
 
     public async Task<ImageMatch[]> MatchAsync(DefinitionInput article, CancellationToken cancellationToken)
     {
@@ -47,7 +54,7 @@ public sealed class DanishImageMatcher(IImagePhraseService generator, IWikimedia
             SelectAsync(request, meaning, phrases.GetValueOrDefault(meaning.id), cancellationToken)));
     }
 
-    private async Task<ImageMatch> SelectAsync(ImagePhraseRequest article, ImagePhraseMeaning meaning,
+    public async Task<ImageMatch> SelectAsync(ImagePhraseRequest article, ImagePhraseMeaning meaning,
         string? phrase, CancellationToken cancellationToken)
     {
         IReadOnlyList<ImageCandidate> candidates = [];
@@ -108,6 +115,8 @@ public sealed class DanishImageMatcher(IImagePhraseService generator, IWikimedia
             return Result("failed");
         }
     }
+
+    #endregion
 
     private sealed record SelectionInput(string headword, string? PartOfSpeech, ImagePhraseMeaning meaning, string phrase);
 }

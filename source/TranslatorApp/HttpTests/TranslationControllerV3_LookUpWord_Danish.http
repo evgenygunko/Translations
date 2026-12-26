@@ -149,7 +149,7 @@ Content-Type: application/json
   });
 %}
 
-### Translate supplied haj model to Russian
+### Translate haj with optional Danish images (requires enable-danish-image-phrases)
 
 POST {{HostAddress}}/api/v3/Translation/LookUpWord?code={{code}}
 Content-Type: application/json

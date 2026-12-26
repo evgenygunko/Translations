@@ -1,5 +1,6 @@
 ﻿// Ignore Spelling: App
 
+using System.Collections.Concurrent;
 using TranslatorApp.Exceptions;
 using TranslatorApp.Models;
 
@@ -17,17 +18,20 @@ namespace TranslatorApp.Services
         public const string DanishImagePhrasesFlag = "enable-danish-image-phrases";
 
         private readonly ILaunchDarklyService _launchDarklyService;
+        private readonly IDanishImageMatcher _matcher;
         private readonly IImagePhraseService _imagePhraseService;
         private readonly IOpenAITranslationService _openAITranslationService;
         private readonly ILogger<TranslationsService> _logger;
 
         public TranslationsService(
             ILaunchDarklyService launchDarklyService,
+            IDanishImageMatcher matcher,
             IImagePhraseService imagePhraseService,
             IOpenAITranslationService openAITranslationService,
             ILogger<TranslationsService> logger)
         {
             _launchDarklyService = launchDarklyService;
+            _matcher = matcher;
             _imagePhraseService = imagePhraseService;
             _openAITranslationService = openAITranslationService;
             _logger = logger;
@@ -58,16 +62,30 @@ namespace TranslatorApp.Services
             Models.Translation.TranslationInput translationInput = CreateTranslationInputFromWordModel(wordModel, sourceLanguage, destinationLanguage);
 
             var translation = _openAITranslationService.TranslateAsync(translationInput, cancellationToken);
-            Task<IReadOnlyDictionary<int, string>>? phrases = null;
-            if (wordModel.SourceLanguage == SourceLanguage.Danish && AreImagePhrasesEnabled())
+            if (wordModel.SourceLanguage != SourceLanguage.Danish || !AreImagePhrasesEnabled())
             {
-                phrases = GetPhrasesAsync(translationInput.Definition, cancellationToken);
+                var translated = await translation;
+                cancellationToken.ThrowIfCancellationRequested();
+                return CreateWordModelFromTranslationOutput(wordModel, translated);
             }
 
+            var imageUrls = new ConcurrentDictionary<int, string>();
+            var phrases = GetPhrasesAsync(translationInput.Definition, cancellationToken);
+            var images = SelectImagesAsync(translationInput.Definition, phrases, imageUrls, cancellationToken);
+
             var output = await translation;
+            try
+            {
+                await images.WaitAsync(TimeSpan.FromSeconds(1), cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                // Translation is ready. Stop waiting for the remaining selections.
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
-            var results = phrases == null ? null : await phrases;
-            return CreateWordModelFromTranslationOutput(wordModel, output, results);
+            var results = phrases.IsCompletedSuccessfully ? await phrases : null;
+            return CreateWordModelFromTranslationOutput(wordModel, output, results, imageUrls);
         }
 
         #endregion
@@ -118,7 +136,7 @@ namespace TranslatorApp.Services
         }
 
         internal WordModel CreateWordModelFromTranslationOutput(WordModel wordModel, Models.Translation.TranslationOutput? translationOutput,
-            IReadOnlyDictionary<int, string>? phrases = null)
+            IReadOnlyDictionary<int, string>? phrases = null, IReadOnlyDictionary<int, string>? imageUrls = null)
         {
             if (translationOutput == null && wordModel.SourceLanguage != SourceLanguage.Danish)
             {
@@ -161,7 +179,7 @@ namespace TranslatorApp.Services
                         Translation: translationDefinition == null ? originalMeaning.Translation : translationRU,
                         AlphabeticalPosition: originalMeaning.AlphabeticalPosition,
                         Tag: originalMeaning.Tag,
-                        ImageUrl: wordModel.SourceLanguage == SourceLanguage.Danish ? null : originalMeaning.ImageUrl,
+                        ImageUrl: wordModel.SourceLanguage == SourceLanguage.Danish ? imageUrls?.GetValueOrDefault(phraseId) : originalMeaning.ImageUrl,
                         ImageSearchPhrase: wordModel.SourceLanguage == SourceLanguage.Danish ? phrases?.GetValueOrDefault(phraseId) : originalMeaning.ImageSearchPhrase,
                         LookupUrl: originalMeaning.LookupUrl,
                         Examples: originalMeaning.Examples));
@@ -195,6 +213,39 @@ namespace TranslatorApp.Services
 
         #region Private Methods
 
+        private async Task SelectImagesAsync(Models.Translation.DefinitionInput definition,
+            Task<IReadOnlyDictionary<int, string>> phrases, ConcurrentDictionary<int, string> imageUrls,
+            CancellationToken cancellationToken)
+        {
+            var queries = await phrases;
+            var article = ImagePhraseService.CreateRequest(definition);
+            await Task.WhenAll(article.meanings.Select(async meaning =>
+            {
+                var phrase = queries.GetValueOrDefault(meaning.id);
+                if (string.IsNullOrWhiteSpace(phrase) || cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                try
+                {
+                    var match = await _matcher.SelectAsync(article, meaning, phrase, cancellationToken);
+                    if (match.Selected is { } selected && !cancellationToken.IsCancellationRequested)
+                    {
+                        imageUrls[meaning.id] = selected.ThumbnailUrl;
+                    }
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Could not select image for meaning {MeaningId}", meaning.id);
+                }
+            }));
+        }
+
         private bool AreImagePhrasesEnabled()
         {
             try
@@ -213,8 +264,8 @@ namespace TranslatorApp.Services
         {
             try
             {
-                return await _imagePhraseService.GenerateAsync(definition, cancellationToken)
-                    .WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                return await _imagePhraseService.GenerateAsync(definition, cancellationToken).WaitAsync(cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

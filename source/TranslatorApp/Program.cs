@@ -77,7 +77,7 @@ public static class Program
             // Add custom services
             builder.Services.AddScoped<ITranslationsService, TranslationsService>();
             builder.Services.AddScoped<IOpenAITranslationService, OpenAITranslationService>();
-            builder.Services.AddScoped<DanishImageMatcher>();
+            builder.Services.AddScoped<IDanishImageMatcher, DanishImageMatcher>();
             builder.Services.AddScoped<IImagePhraseService, ImagePhraseService>();
             builder.Services.AddMemoryCache();
             builder.Services.AddHttpClient<IWikimediaSearchService, WikimediaSearchService>(client =>
