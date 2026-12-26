@@ -1,0 +1,419 @@
+{
+  "sdDictionaryResultsProps": {
+    "entry": {
+      "neodict": [
+        {
+          "subheadword": "treasure",
+          "posGroups": [
+            {
+              "pos": {
+                "abbrEn": "n",
+                "abbrEs": "s",
+                "nameEn": "noun",
+                "nameEs": "sustantivo",
+                "sharedPosNameEn": "noun"
+              },
+              "entryLang": "en",
+              "gender": null,
+              "senses": [
+                {
+                  "contextEn": "hoard of wealth",
+                  "contextEs": "montón de bienes",
+                  "gender": null,
+                  "id": 11595,
+                  "partOfSpeech": {
+                    "abbrEn": "n",
+                    "abbrEs": "s",
+                    "nameEn": "noun",
+                    "nameEs": "sustantivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "The treasure chest contained coins and pearl necklaces.",
+                          "textEs": "El cofre del tesoro contenía monedas y collares de perlas."
+                        }
+                      ],
+                      "gender": "M",
+                      "id": 17324,
+                      "imagePath": "/dictionary-images/original/treasure.jpg",
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": true,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "tesoro"
+                    }
+                  ],
+                  "subheadword": "treasure",
+                  "idx": 1,
+                  "context": "hoard of wealth",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "tesoro",
+                      "gender": "M",
+                      "isQuickTranslation": true,
+                      "imagePath": "/dictionary-images/original/treasure.jpg",
+                      "translationsDisplay": {
+                        "texts": [
+                          "el tesoro"
+                        ],
+                        "tooltips": [
+                          {
+                            "name": "M",
+                            "tooltip": {
+                              "def": "(m) means that a noun is masculine. Spanish nouns have a gender, which is either feminine (like la mujer or la luna) or masculine (like el hombre or el sol).",
+                              "href": "https://www.spanishdict.com/guide/masculine-and-feminine-nouns"
+                            },
+                            "useParens": true
+                          }
+                        ]
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "The treasure chest contained coins and pearl necklaces.",
+                          "El cofre del tesoro contenía monedas y collares de perlas."
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "contextEn": "valuable object",
+                  "contextEs": "objeto valioso",
+                  "gender": null,
+                  "id": 11596,
+                  "partOfSpeech": {
+                    "abbrEn": "n",
+                    "abbrEs": "s",
+                    "nameEn": "noun",
+                    "nameEs": "sustantivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "This guitar, given to me by a dear friend, is a treasure to me.",
+                          "textEs": "Esta guitarra que me dio un gran amigo es un tesoro para mí."
+                        }
+                      ],
+                      "gender": "M",
+                      "id": 17325,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "tesoro"
+                    }
+                  ],
+                  "subheadword": "treasure",
+                  "idx": 2,
+                  "context": "valuable object",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "tesoro",
+                      "gender": "M",
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "el tesoro"
+                        ],
+                        "tooltips": [
+                          {
+                            "name": "M",
+                            "tooltip": {
+                              "def": "(m) means that a noun is masculine. Spanish nouns have a gender, which is either feminine (like la mujer or la luna) or masculine (like el hombre or el sol).",
+                              "href": "https://www.spanishdict.com/guide/masculine-and-feminine-nouns"
+                            },
+                            "useParens": true
+                          }
+                        ]
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "This guitar, given to me by a dear friend, is a treasure to me.",
+                          "Esta guitarra que me dio un gran amigo es un tesoro para mí."
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "contextEn": "invaluable person",
+                  "contextEs": "persona inapreciable",
+                  "gender": null,
+                  "id": 12617,
+                  "partOfSpeech": {
+                    "abbrEn": "n",
+                    "abbrEs": "s",
+                    "nameEn": "noun",
+                    "nameEs": "sustantivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [
+                    {
+                      "abbrEn": "col",
+                      "abbrEs": "col",
+                      "nameEn": "colloquial",
+                      "nameEs": "coloquial"
+                    }
+                  ],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "Your daughter is a treasure. She's so smart and kind.",
+                          "textEs": "Tu hija es un tesoro. Es tan inteligente y amable."
+                        }
+                      ],
+                      "gender": "M",
+                      "id": 18991,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "tesoro"
+                    }
+                  ],
+                  "subheadword": "treasure",
+                  "idx": 3,
+                  "context": "invaluable person",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [
+                    {
+                      "name": "colloquial",
+                      "tooltip": {
+                        "def": "A word or phrase that is commonly used in conversational speech (e.g., skinny, grandma)."
+                      }
+                    }
+                  ],
+                  "translationsDisplay": [
+                    {
+                      "translation": "tesoro",
+                      "gender": "M",
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "el tesoro"
+                        ],
+                        "tooltips": [
+                          {
+                            "name": "M",
+                            "tooltip": {
+                              "def": "(m) means that a noun is masculine. Spanish nouns have a gender, which is either feminine (like la mujer or la luna) or masculine (like el hombre or el sol).",
+                              "href": "https://www.spanishdict.com/guide/masculine-and-feminine-nouns"
+                            },
+                            "useParens": true
+                          }
+                        ]
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "Your daughter is a treasure. She's so smart and kind.",
+                          "Tu hija es un tesoro. Es tan inteligente y amable."
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "posDisplay": {
+                "name": "noun",
+                "tooltip": {
+                  "def": "A noun is a word referring to a person, animal, place, thing, feeling, or idea (e.g., man, dog, house).",
+                  "href": "https://www.spanishdict.com/guide/masculine-and-feminine-nouns"
+                }
+              }
+            },
+            {
+              "pos": {
+                "abbrEn": "vtr",
+                "abbrEs": "vtr",
+                "nameEn": "transitive verb",
+                "nameEs": "verbo transitivo",
+                "sharedPosNameEn": "transitive verb"
+              },
+              "entryLang": "en",
+              "gender": null,
+              "senses": [
+                {
+                  "contextEn": "to appreciate",
+                  "contextEs": "apreciar",
+                  "gender": null,
+                  "id": 11597,
+                  "partOfSpeech": {
+                    "abbrEn": "vtr",
+                    "abbrEs": "vtr",
+                    "nameEn": "transitive verb",
+                    "nameEs": "verbo transitivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "I will always treasure the memories from our trip.",
+                          "textEs": "Siempre voy a atesorar los recuerdos de nuestro viaje."
+                        }
+                      ],
+                      "gender": null,
+                      "id": 17326,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": true,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "atesorar"
+                    }
+                  ],
+                  "subheadword": "treasure",
+                  "idx": 4,
+                  "context": "to appreciate",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "atesorar",
+                      "gender": null,
+                      "isQuickTranslation": true,
+                      "translationsDisplay": {
+                        "texts": [
+                          "atesorar"
+                        ],
+                        "tooltips": []
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "I will always treasure the memories from our trip.",
+                          "Siempre voy a atesorar los recuerdos de nuestro viaje."
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "contextEn": "to cherish",
+                  "contextEs": "estimar",
+                  "gender": null,
+                  "id": 11598,
+                  "partOfSpeech": {
+                    "abbrEn": "vtr",
+                    "abbrEs": "vtr",
+                    "nameEn": "transitive verb",
+                    "nameEs": "verbo transitivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "I treasure the moments we spent together.",
+                          "textEs": "Valoro todos los momentos que hemos pasado juntos."
+                        }
+                      ],
+                      "gender": null,
+                      "id": 17327,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "valorar"
+                    }
+                  ],
+                  "subheadword": "treasure",
+                  "idx": 5,
+                  "context": "to cherish",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "valorar",
+                      "gender": null,
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "valorar"
+                        ],
+                        "tooltips": []
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "I treasure the moments we spent together.",
+                          "Valoro todos los momentos que hemos pasado juntos."
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "posDisplay": {
+                "name": "transitive verb",
+                "tooltip": {
+                  "def": "A transitive verb is a verb that requires a direct object (e.g., I bought a book.).",
+                  "href": "https://www.spanishdict.com/guide/spanish-verb-types"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "pronunciationDictionaryLink": {
+      "uiLang": "en",
+      "word": "treasure",
+      "regionChoice": "us",
+      "spellingChoice": "spa",
+      "pronunciationSpellings": [
+        "ˈtreh*zhuhr"
+      ],
+      "wordLang": "en",
+      "dictDefaultLang": "en"
+    },
+    "entryLang": "en",
+    "defaultLang": "en"
+  }
+}

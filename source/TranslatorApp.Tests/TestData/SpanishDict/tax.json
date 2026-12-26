@@ -1,0 +1,606 @@
+{
+  "sdDictionaryResultsProps": {
+    "entry": {
+      "neodict": [
+        {
+          "subheadword": "tax",
+          "posGroups": [
+            {
+              "pos": {
+                "abbrEn": "n",
+                "abbrEs": "s",
+                "nameEn": "noun",
+                "nameEs": "sustantivo",
+                "sharedPosNameEn": "noun"
+              },
+              "entryLang": "en",
+              "gender": null,
+              "senses": [
+                {
+                  "contextEn": "finance",
+                  "contextEs": "finanzas",
+                  "gender": null,
+                  "id": 7284,
+                  "partOfSpeech": {
+                    "abbrEn": "n",
+                    "abbrEs": "s",
+                    "nameEn": "noun",
+                    "nameEs": "sustantivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "There is a 50% tax on imported footwear.",
+                          "textEs": "Hay un impuesto de 50% sobre el calzado importado."
+                        }
+                      ],
+                      "gender": "M",
+                      "id": 10543,
+                      "imagePath": "/dictionary-images/original/b1f79507-12bd-403c-9793-f8749abcf69a.jpg",
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": true,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "impuesto"
+                    },
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "All motor vehicles must pay a tax for the right to drive on the streets.",
+                          "textEs": "Todos los vehículos a motor deben pagar un tributo por el derecho de circular en la calle."
+                        }
+                      ],
+                      "gender": "M",
+                      "id": 10544,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "tributo"
+                    }
+                  ],
+                  "subheadword": "tax",
+                  "idx": 1,
+                  "context": "finance",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "impuesto",
+                      "gender": "M",
+                      "isQuickTranslation": true,
+                      "imagePath": "/dictionary-images/original/b1f79507-12bd-403c-9793-f8749abcf69a.jpg",
+                      "translationsDisplay": {
+                        "texts": [
+                          "el impuesto"
+                        ],
+                        "tooltips": [
+                          {
+                            "name": "M",
+                            "tooltip": {
+                              "def": "(m) means that a noun is masculine. Spanish nouns have a gender, which is either feminine (like la mujer or la luna) or masculine (like el hombre or el sol).",
+                              "href": "https://www.spanishdict.com/guide/masculine-and-feminine-nouns"
+                            },
+                            "useParens": true
+                          }
+                        ]
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "There is a 50% tax on imported footwear.",
+                          "Hay un impuesto de 50% sobre el calzado importado."
+                        ]
+                      ]
+                    },
+                    {
+                      "translation": "tributo",
+                      "gender": "M",
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "el tributo"
+                        ],
+                        "tooltips": [
+                          {
+                            "name": "M",
+                            "tooltip": {
+                              "def": "(m) means that a noun is masculine. Spanish nouns have a gender, which is either feminine (like la mujer or la luna) or masculine (like el hombre or el sol).",
+                              "href": "https://www.spanishdict.com/guide/masculine-and-feminine-nouns"
+                            },
+                            "useParens": true
+                          }
+                        ]
+                      },
+                      "letters": "b",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "All motor vehicles must pay a tax for the right to drive on the streets.",
+                          "Todos los vehículos a motor deben pagar un tributo por el derecho de circular en la calle."
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "contextEn": "strain",
+                  "contextEs": "carga",
+                  "gender": null,
+                  "id": 7922,
+                  "partOfSpeech": {
+                    "abbrEn": "n",
+                    "abbrEs": "s",
+                    "nameEn": "noun",
+                    "nameEs": "sustantivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "All this bureaucracy is a real tax on our teachers.",
+                          "textEs": "Toda esta burocracia es una verdadera carga para nuestros profesores."
+                        }
+                      ],
+                      "gender": "F",
+                      "id": 11510,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "carga"
+                    }
+                  ],
+                  "subheadword": "tax",
+                  "idx": 2,
+                  "context": "strain",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "carga",
+                      "gender": "F",
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "la carga"
+                        ],
+                        "tooltips": [
+                          {
+                            "name": "F",
+                            "tooltip": {
+                              "def": "(f) means that a noun is feminine. Spanish nouns have a gender, which is either feminine (like la mujer or la luna) or masculine (like el hombre or el sol).",
+                              "href": "https://www.spanishdict.com/guide/masculine-and-feminine-nouns"
+                            },
+                            "useParens": true
+                          }
+                        ]
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "All this bureaucracy is a real tax on our teachers.",
+                          "Toda esta burocracia es una verdadera carga para nuestros profesores."
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "posDisplay": {
+                "name": "noun",
+                "tooltip": {
+                  "def": "A noun is a word referring to a person, animal, place, thing, feeling, or idea (e.g., man, dog, house).",
+                  "href": "https://www.spanishdict.com/guide/masculine-and-feminine-nouns"
+                }
+              }
+            },
+            {
+              "pos": {
+                "abbrEn": "vtr",
+                "abbrEs": "vtr",
+                "nameEn": "transitive verb",
+                "nameEs": "verbo transitivo",
+                "sharedPosNameEn": "transitive verb"
+              },
+              "entryLang": "en",
+              "gender": null,
+              "senses": [
+                {
+                  "contextEn": "finance",
+                  "contextEs": "finanzas",
+                  "gender": null,
+                  "id": 7285,
+                  "partOfSpeech": {
+                    "abbrEn": "vtr",
+                    "abbrEs": "vtr",
+                    "nameEn": "transitive verb",
+                    "nameEs": "verbo transitivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "Under the regulations of the tax reform, food and medicines are taxed at five percent.",
+                          "textEs": "Bajo los reglamentos de la reforma fiscal, la comida y los alimentos se gravan al cinco por ciento."
+                        }
+                      ],
+                      "gender": null,
+                      "id": 10545,
+                      "imagePath": "/dictionary-images/original/022664fb-8a15-400a-a66b-24a5edd4664b.jpg",
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": true,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "gravar"
+                    },
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "The city taxes tourists by charging a bed tax in its hotels.",
+                          "textEs": "La ciudad cobra impuestos a los turistas mediante un impuesto de cama en sus hoteles."
+                        }
+                      ],
+                      "gender": null,
+                      "id": 10546,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "cobrar impuestos"
+                    }
+                  ],
+                  "subheadword": "tax",
+                  "idx": 3,
+                  "context": "finance",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "gravar",
+                      "gender": null,
+                      "isQuickTranslation": true,
+                      "imagePath": "/dictionary-images/original/022664fb-8a15-400a-a66b-24a5edd4664b.jpg",
+                      "translationsDisplay": {
+                        "texts": [
+                          "gravar"
+                        ],
+                        "tooltips": []
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "Under the regulations of the tax reform, food and medicines are taxed at five percent.",
+                          "Bajo los reglamentos de la reforma fiscal, la comida y los alimentos se gravan al cinco por ciento."
+                        ]
+                      ]
+                    },
+                    {
+                      "translation": "cobrar impuestos",
+                      "gender": null,
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "cobrar impuestos"
+                        ],
+                        "tooltips": []
+                      },
+                      "letters": "b",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "The city taxes tourists by charging a bed tax in its hotels.",
+                          "La ciudad cobra impuestos a los turistas mediante un impuesto de cama en sus hoteles."
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "contextEn": "to strain",
+                  "contextEs": "forzar",
+                  "gender": null,
+                  "id": 7286,
+                  "partOfSpeech": {
+                    "abbrEn": "vtr",
+                    "abbrEs": "vtr",
+                    "nameEn": "transitive verb",
+                    "nameEs": "verbo transitivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "The 200 days a year I spend traveling for business tax my marriage.",
+                          "textEs": "Los 200 días al año que paso viajando por negocios pone a prueba mi matrimonio."
+                        }
+                      ],
+                      "gender": null,
+                      "id": 10547,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "poner a prueba"
+                    }
+                  ],
+                  "subheadword": "tax",
+                  "idx": 4,
+                  "context": "to strain",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "poner a prueba",
+                      "gender": null,
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "poner a prueba"
+                        ],
+                        "tooltips": []
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "The 200 days a year I spend traveling for business tax my marriage.",
+                          "Los 200 días al año que paso viajando por negocios pone a prueba mi matrimonio."
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "contextEn": "legal",
+                  "contextEs": "jurídico",
+                  "gender": null,
+                  "id": 143012,
+                  "partOfSpeech": {
+                    "abbrEn": "vtr",
+                    "abbrEs": "vtr",
+                    "nameEn": "transitive verb",
+                    "nameEs": "verbo transitivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "The company has brought in accountants to tax the costs associated with the deal.",
+                          "textEs": "La compañía empleó a contadores para tasar los costos asociados con el acuerdo."
+                        }
+                      ],
+                      "gender": null,
+                      "id": 244303,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "tasar"
+                    }
+                  ],
+                  "subheadword": "tax",
+                  "idx": 5,
+                  "context": "legal",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "tasar",
+                      "gender": null,
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "tasar"
+                        ],
+                        "tooltips": []
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "The company has brought in accountants to tax the costs associated with the deal.",
+                          "La compañía empleó a contadores para tasar los costos asociados con el acuerdo."
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "posDisplay": {
+                "name": "transitive verb",
+                "tooltip": {
+                  "def": "A transitive verb is a verb that requires a direct object (e.g., I bought a book.).",
+                  "href": "https://www.spanishdict.com/guide/spanish-verb-types"
+                }
+              }
+            },
+            {
+              "pos": {
+                "abbrEn": "adj",
+                "abbrEs": "adj",
+                "nameEn": "adjective",
+                "nameEs": "adjetivo",
+                "sharedPosNameEn": "adjective"
+              },
+              "entryLang": "en",
+              "gender": null,
+              "senses": [
+                {
+                  "contextEn": "finance",
+                  "contextEs": "finanzas",
+                  "gender": null,
+                  "id": 124537,
+                  "partOfSpeech": {
+                    "abbrEn": "adj",
+                    "abbrEs": "adj",
+                    "nameEn": "adjective",
+                    "nameEs": "adjetivo"
+                  },
+                  "regions": [],
+                  "registerLabels": [],
+                  "translations": [
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "There are few tax incentives left for married couples.",
+                          "textEs": "Quedan pocos incentivos fiscales para matrimonios."
+                        }
+                      ],
+                      "gender": null,
+                      "id": 213933,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "fiscal"
+                    },
+                    {
+                      "contextEn": "",
+                      "contextEs": "",
+                      "examples": [
+                        {
+                          "textEn": "The tax system doesn't offer much support to self-employed people.",
+                          "textEs": "El sistema tributario no ofrece mucho apoyo a los autónomos."
+                        }
+                      ],
+                      "gender": null,
+                      "id": 213934,
+                      "isOppositeLanguageHeadword": false,
+                      "isPlural": false,
+                      "isQuickTranslation": false,
+                      "regions": [],
+                      "registerLabels": [],
+                      "translation": "tributario"
+                    }
+                  ],
+                  "subheadword": "tax",
+                  "idx": 6,
+                  "context": "finance",
+                  "regionsDisplay": [],
+                  "registerLabelsDisplay": [],
+                  "translationsDisplay": [
+                    {
+                      "translation": "fiscal",
+                      "gender": null,
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "fiscal"
+                        ],
+                        "tooltips": []
+                      },
+                      "letters": "a",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "There are few tax incentives left for married couples.",
+                          "Quedan pocos incentivos fiscales para matrimonios."
+                        ]
+                      ]
+                    },
+                    {
+                      "translation": "tributario",
+                      "gender": null,
+                      "isQuickTranslation": false,
+                      "translationsDisplay": {
+                        "texts": [
+                          "tributario"
+                        ],
+                        "tooltips": []
+                      },
+                      "letters": "b",
+                      "context": "",
+                      "regionsDisplay": [],
+                      "registerLabelsDisplay": [],
+                      "examplesDisplay": [
+                        [
+                          "The tax system doesn't offer much support to self-employed people.",
+                          "El sistema tributario no ofrece mucho apoyo a los autónomos."
+                        ]
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "posDisplay": {
+                "name": "adjective",
+                "tooltip": {
+                  "def": "An adjective is a word that describes a noun (e.g., the big dog).",
+                  "href": "https://www.spanishdict.com/guide/descriptive-adjectives-in-spanish"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "pronunciationDictionaryLink": {
+      "uiLang": "en",
+      "word": "tax",
+      "regionChoice": "us",
+      "spellingChoice": "spa",
+      "pronunciationSpellings": [
+        "tahks"
+      ],
+      "wordLang": "en",
+      "dictDefaultLang": "en"
+    },
+    "entryLang": "en",
+    "defaultLang": "en"
+  }
+}
