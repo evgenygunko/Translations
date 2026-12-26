@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using TranslatorApp.Models;
 using TranslatorApp.Services;
+using Translation = TranslatorApp.Models.Translation;
 
 namespace TranslatorApp.Tests.Services
 {
@@ -38,6 +39,70 @@ namespace TranslatorApp.Tests.Services
         #region Tests for TranslateAsync
 
         [TestMethod]
+        public async Task TranslateAsync_EnabledDanishLookupStartsBeforeTranslationFinishesAndCanFailIndependently()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
+            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
+            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var translation = new TaskCompletionSource<TranslatorApp.Models.Translation.TranslationOutput?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ai.Setup(s => s.TranslateAsync(It.IsAny<TranslatorApp.Models.Translation.TranslationInput>(), It.IsAny<CancellationToken>()))
+                .Returns(translation.Task);
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new InvalidOperationException("Search unavailable"));
+            var sut = _fixture.Create<TranslationsService>();
+
+            var pending = sut.TranslateAsync(word, "Danish", "Russian");
+
+            ai.Verify(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Once);
+            translation.SetResult(null);
+            (await pending).Word.Should().Be(word.Word);
+        }
+
+        [TestMethod]
+        public async Task TranslateAsync_TranslationFailureCancelsPendingDanishSearch()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
+            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
+            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var translation = new TaskCompletionSource<TranslatorApp.Models.Translation.TranslationOutput?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            ai.Setup(s => s.TranslateAsync(It.IsAny<TranslatorApp.Models.Translation.TranslationInput>(), It.IsAny<CancellationToken>()))
+                .Returns(translation.Task);
+            CancellationToken lookupToken = default;
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()))
+                .Returns(async (Translation.DefinitionInput _, CancellationToken token) =>
+                {
+                    lookupToken = token;
+                    await Task.Delay(Timeout.Infinite, token);
+                    return Array.Empty<TranslatorApp.Models.Translation.EnglishSearchTerm>();
+                });
+            var sut = _fixture.Create<TranslationsService>();
+
+            var pending = sut.TranslateAsync(word, "Danish", "Russian");
+            translation.SetException(new InvalidOperationException("Translation failed"));
+
+            Func<Task> action = () => pending;
+            await action.Should().ThrowAsync<InvalidOperationException>().WithMessage("Translation failed");
+            lookupToken.IsCancellationRequested.Should().BeTrue();
+        }
+
+        [TestMethod]
+        [DataRow(SourceLanguage.Spanish, true)]
+        [DataRow(SourceLanguage.Danish, false)]
+        public async Task TranslateAsync_SkipsSearchWhenIneligible(SourceLanguage language, bool enabled)
+        {
+            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
+            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(enabled);
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var sut = _fixture.Create<TranslationsService>();
+
+            await sut.TranslateAsync(_fixture.Create<WordModel>() with { SourceLanguage = language }, language.ToString(), "Russian");
+
+            ai.Verify(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task TranslateAsync_CallsOpenAITranslationService()
         {
             WordModel wordModel = _fixture.Create<WordModel>();
@@ -52,6 +117,86 @@ namespace TranslatorApp.Tests.Services
             openAITranslationServiceMock.Verify(
                 x => x.TranslateAsync(It.IsAny<TranslatorApp.Models.Translation.TranslationInput>(), It.IsAny<CancellationToken>()),
                 Times.Once);
+        }
+
+        #endregion
+
+        #region Tests for GetDanishSearchTermsAsync
+
+        [TestMethod]
+        public async Task GetDanishSearchTermsAsync_WhenDanishImagePhrasesFlagEnabled_SendsTheWholeDefinitionOnceWithCallerToken()
+        {
+            var definition = _fixture.Create<Translation.DefinitionInput>();
+            using var caller = new CancellationTokenSource();
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(definition, caller.Token))
+                .ReturnsAsync([new Translation.EnglishSearchTerm(1, 1, "treasure")]);
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            await sut.GetDanishSearchTermsAsync(definition, caller.Token);
+
+            ai.Verify(s => s.GenerateEnglishSearchTermsAsync(definition, caller.Token), Times.Once);
+            ai.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        public async Task GetDanishSearchTermsAsync_NoMeanings_SkipsOpenAI()
+        {
+            var definition = new Translation.DefinitionInput(
+                new Translation.HeadwordInput("skat", "substantiv", "", []),
+                [new Translation.ContextInput(1, null, [])]);
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            await sut.GetDanishSearchTermsAsync(definition, CancellationToken.None);
+
+            ai.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        public async Task GetDanishSearchTermsAsync_WhenDanishImagePhrasesFlagDisabled_SkipsOpenAI()
+        {
+            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
+            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(false);
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var sut = _fixture.Create<TranslationsService>();
+
+            await sut.GetDanishSearchTermsAsync(_fixture.Create<Translation.DefinitionInput>(), CancellationToken.None);
+
+            ai.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        public async Task GetDanishSearchTermsAsync_SearchFails_LogsWarningAndReturns()
+        {
+            var definition = _fixture.Create<Translation.DefinitionInput>();
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var logger = _fixture.Freeze<Mock<ILogger<TranslationsService>>>();
+            var failure = new InvalidOperationException("Search unavailable");
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(definition, CancellationToken.None)).ThrowsAsync(failure);
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            await sut.GetDanishSearchTermsAsync(definition, CancellationToken.None);
+
+            logger.Verify(l => l.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(),
+                failure, It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task GetDanishSearchTermsAsync_CancellationStopsWaitingForPendingSearch()
+        {
+            var definition = _fixture.Create<Translation.DefinitionInput>();
+            using var caller = new CancellationTokenSource();
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var pending = new TaskCompletionSource<IReadOnlyList<Translation.EnglishSearchTerm>>();
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(definition, caller.Token)).Returns(pending.Task);
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            var search = sut.GetDanishSearchTermsAsync(definition, caller.Token);
+            search.IsCompleted.Should().BeFalse();
+            caller.Cancel();
+
+            await search.WaitAsync(TimeSpan.FromSeconds(1));
         }
 
         #endregion
@@ -733,6 +878,13 @@ namespace TranslatorApp.Tests.Services
         #endregion
 
         #region Private Methods
+
+        private TranslationsService CreateServiceWithDanishSearchEnabled()
+        {
+            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
+            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
+            return _fixture.Create<TranslationsService>();
+        }
 
         private WordModel CreateWordModelForSlå()
         {

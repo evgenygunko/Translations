@@ -15,13 +15,16 @@ namespace TranslatorApp.Services
     {
         public const string DanishImagePhrasesFlag = "enable-danish-image-phrases";
 
+        private readonly ILaunchDarklyService _launchDarklyService;
         private readonly IOpenAITranslationService _openAITranslationService;
         private readonly ILogger<TranslationsService> _logger;
 
         public TranslationsService(
+            ILaunchDarklyService launchDarklyService,
             IOpenAITranslationService openAITranslationService,
             ILogger<TranslationsService> logger)
         {
+            _launchDarklyService = launchDarklyService;
             _openAITranslationService = openAITranslationService;
             _logger = logger;
         }
@@ -50,9 +53,30 @@ namespace TranslatorApp.Services
         {
             Models.Translation.TranslationInput translationInput = CreateTranslationInputFromWordModel(wordModel, sourceLanguage, destinationLanguage);
 
-            var translation = await _openAITranslationService.TranslateAsync(translationInput, cancellationToken);
+            var translation = _openAITranslationService.TranslateAsync(translationInput, cancellationToken);
+            Models.Translation.TranslationOutput? output;
+            if (wordModel.SourceLanguage == SourceLanguage.Danish)
+            {
+                using var imageLookupCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                var danishSearchTermsTask = GetDanishSearchTermsAsync(translationInput.Definition, imageLookupCancellation.Token);
+                try
+                {
+                    output = await translation;
+                    imageLookupCancellation.CancelAfter(TimeSpan.FromSeconds(5));
+                    await danishSearchTermsTask;
+                }
+                finally
+                {
+                    imageLookupCancellation.Cancel();
+                }
+            }
+            else
+            {
+                output = await translation;
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
-            return CreateWordModelFromTranslationOutput(wordModel, translation);
+            return CreateWordModelFromTranslationOutput(wordModel, output);
         }
 
         #endregion
@@ -61,7 +85,7 @@ namespace TranslatorApp.Services
         internal Models.Translation.TranslationInput CreateTranslationInputFromWordModel(WordModel wordModel, string sourceLanguage, string destinationLanguage)
         {
             var definition = wordModel.Definition;
-            Meaning? firstMeaning = definition.Contexts.First().Meanings.FirstOrDefault();
+            Meaning? firstMeaning = definition.Contexts.FirstOrDefault()?.Meanings.FirstOrDefault();
 
             var headwordToTranslate = new Models.Translation.HeadwordInput(
                 Text: definition.Headword.Original,
@@ -172,7 +196,33 @@ namespace TranslatorApp.Services
             return wordModelWithTranslations;
         }
 
+        internal async Task GetDanishSearchTermsAsync(Models.Translation.DefinitionInput definition, CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (!_launchDarklyService.GetBooleanFlag(DanishImagePhrasesFlag) ||
+                    !definition.Contexts.Any(context => context.Meanings.Any()))
+                {
+                    return;
+                }
+
+                var terms = await _openAITranslationService.GenerateEnglishSearchTermsAsync(definition, cancellationToken)
+                    .WaitAsync(cancellationToken);
+                _logger.LogInformation("Generated English image search terms for {Count} Danish meanings", terms.Count);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // The caller cancelled or the time allowed for image lookup elapsed.
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not generate English search terms for Danish meanings");
+            }
+        }
+
         #endregion
+
+        #region Private Methods
 
         private static Headword CreateHeadWordWithTranslations(Headword headwordOriginal, Models.Translation.DefinitionOutput outputDefinition)
         {
@@ -181,5 +231,7 @@ namespace TranslatorApp.Services
                 English: outputDefinition.HeadwordTranslationEnglish,
                 Translation: outputDefinition.HeadwordTranslation);
         }
+
+        #endregion
     }
 }

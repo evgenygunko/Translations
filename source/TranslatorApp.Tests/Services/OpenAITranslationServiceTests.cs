@@ -3,6 +3,7 @@
 using System.ClientModel;
 using System.ClientModel.Primitives;
 using System.Reflection;
+using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -71,6 +72,65 @@ namespace TranslatorApp.Tests.Services
             meaning = definition.Contexts[0].Meanings[0];
             meaning.id.Should().Be(1);
             meaning.MeaningTranslation.Should().Be("брить, сбривать, подстригать");
+        }
+
+        #endregion
+
+        #region Tests for GenerateEnglishSearchTermsAsync
+
+        [TestMethod]
+        public async Task GenerateEnglishSearchTermsAsync_NoMeanings_ReturnsEmptyWithoutCallingOpenAI()
+        {
+            var definition = new DefinitionInput(new HeadwordInput("skat", "substantiv", "", []),
+                [new ContextInput(1, null, [])]);
+            var client = new Mock<ChatClient>();
+            var sut = new OpenAITranslationService(client.Object, Mock.Of<ILogger<OpenAITranslationService>>());
+
+            var terms = await sut.GenerateEnglishSearchTermsAsync(definition, CancellationToken.None);
+
+            terms.Should().BeEmpty();
+            client.Verify(c => c.CompleteChatAsync(It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<ChatCompletionOptions>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task GenerateEnglishSearchTermsAsync_BatchesConcreteAndAbstractMeaningsAcrossContexts()
+        {
+            var definition = new DefinitionInput(new HeadwordInput("skat", "substantiv", "", []),
+            [
+                new ContextInput(1, "værdier", [new MeaningInput(1, "samling af kostbarheder", "substantiv", ["en skjult skat"])]),
+                new ContextInput(2, "økonomi", [new MeaningInput(1, "betaling til staten", "substantiv", [])])
+            ]);
+            var client = new Mock<ChatClient>();
+            string? prompt = null;
+            client.Setup(c => c.CompleteChatAsync(It.IsAny<IEnumerable<ChatMessage>>(),
+                    It.Is<ChatCompletionOptions>(o => o.ResponseFormat != null), It.IsAny<CancellationToken>()))
+                .Callback<IEnumerable<ChatMessage>, ChatCompletionOptions, CancellationToken>(
+                    (messages, _, _) => prompt = messages.Single().Content.Single().Text)
+                .ReturnsAsync(CreateChatCompletionFromString("""
+                    {"Terms":[
+                        {"ContextId":2,"MeaningId":1,"Term":"tax"},
+                        {"ContextId":1,"MeaningId":1,"Term":" treasure "},
+                        {"ContextId":1,"MeaningId":1,"Term":"hoard"},
+                        {"ContextId":3,"MeaningId":1,"Term":"unknown"}
+                    ]}
+                    """));
+            var sut = new OpenAITranslationService(client.Object, Mock.Of<ILogger<OpenAITranslationService>>());
+
+            var terms = await sut.GenerateEnglishSearchTermsAsync(definition, CancellationToken.None);
+
+            client.Verify(c => c.CompleteChatAsync(It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<ChatCompletionOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+            prompt.Should().Contain("abstract");
+            using var input = JsonDocument.Parse(prompt![prompt.IndexOf('{')..]);
+            input.RootElement.GetProperty("Headword").GetString().Should().Be("skat");
+            input.RootElement.GetProperty("PartOfSpeech").GetString().Should().Be("substantiv");
+            var meanings = input.RootElement.GetProperty("Meanings").EnumerateArray().ToArray();
+            meanings.Should().HaveCount(2);
+            meanings.Select(m => m.GetProperty("ContextId").GetInt32()).Should().Equal(1, 2);
+            meanings.Select(m => m.GetProperty("MeaningId").GetInt32()).Should().Equal(1, 1);
+            meanings.Select(m => m.GetProperty("Definition").GetString()).Should().Equal("samling af kostbarheder", "betaling til staten");
+            terms.Should().BeEquivalentTo(new[] { new EnglishSearchTerm(1, 1, "treasure"), new EnglishSearchTerm(2, 1, "tax") });
         }
 
         #endregion
