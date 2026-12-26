@@ -255,16 +255,25 @@ namespace TranslatorApp.Tests.Services
         [TestMethod]
         [DataRow(SourceLanguage.Spanish, true)]
         [DataRow(SourceLanguage.Danish, false)]
-        public async Task TranslateAsync_SkipsSearchWhenIneligible(SourceLanguage language, bool enabled)
+        public async Task TranslateAsync_WhenDanishImagePhrasesFlagDisabledOrLanguageIsSpanish_TranslatesTextAndSkipsImageLookup(
+            SourceLanguage language,
+            bool enabled)
         {
             var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
             flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(enabled);
             var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var dictionary = _fixture.Freeze<Mock<ISpanishDictService>>();
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = language };
             var sut = _fixture.Create<TranslationsService>();
 
-            await sut.TranslateAsync(_fixture.Create<WordModel>() with { SourceLanguage = language }, language.ToString(), "Russian");
+            await sut.TranslateAsync(word, language.ToString(), "Russian");
 
-            ai.Verify(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Never);
+            ai.Verify(s => s.TranslateAsync(It.IsAny<Translation.TranslationInput>(), It.IsAny<CancellationToken>()), Times.Once);
+            ai.Verify(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Never);
+            dictionary.Verify(s => s.GetArticlesAsync(It.IsAny<IReadOnlyList<Translation.EnglishSearchTerm>>(),
+                It.IsAny<CancellationToken>(), It.IsAny<CancellationToken>()), Times.Never);
+            ai.Verify(s => s.MatchIllustratedSensesAsync(It.IsAny<Translation.DefinitionInput>(),
+                It.IsAny<IReadOnlyList<SpanishDictArticle>>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [TestMethod]
