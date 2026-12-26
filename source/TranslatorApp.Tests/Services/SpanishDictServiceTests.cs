@@ -13,6 +13,33 @@ public class SpanishDictServiceTests
     #region Tests for GetArticlesAsync
 
     [TestMethod]
+    public async Task GetArticlesAsync_WhenDeadlineExpires_ReturnsCompletedArticlesAndKeepsSharedDownloadAlive()
+    {
+        var slow = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handler = new ArticleHandler(request => request.RequestUri!.Segments.Last() switch
+        {
+            "tax" => slow.Task,
+            "treasure" => Task.FromResult(Page("treasure")),
+            _ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable))
+        });
+        using var sut = CreateService(handler);
+        using var deadline = new CancellationTokenSource();
+        EnglishSearchTerm[] terms = [new(1, 1, "tax"), new(1, 2, "treasure"), new(2, 1, "Treasure"), new(2, 2, "missing")];
+
+        var lookup = sut.GetArticlesAsync(terms, CancellationToken.None, deadline.Token);
+        var otherCaller = sut.GetArticlesAsync([terms[0]], CancellationToken.None);
+        deadline.Cancel();
+        var articles = await lookup.WaitAsync(TimeSpan.FromSeconds(1));
+
+        articles.Where(a => a.Candidates.Count > 0).Select(a => a.SearchTerm).Should().Equal(terms[1], terms[2]);
+        articles.Should().NotContain(a => a.SearchTerm == terms[0]);
+        otherCaller.IsCompleted.Should().BeFalse();
+        slow.SetResult(Page("tax"));
+        (await otherCaller).Single().Candidates.Should().HaveCount(2);
+        handler.Requests.Should().HaveCount(3);
+    }
+
+    [TestMethod]
     public async Task GetArticlesAsync_WhenTermsRepeatAcrossMeaningsAndCalls_ReusesParsedArticles()
     {
         var handler = new ArticleHandler(request => Task.FromResult(Page(request.RequestUri!.Segments.Last())));

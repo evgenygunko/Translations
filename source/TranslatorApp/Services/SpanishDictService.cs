@@ -8,7 +8,10 @@ public sealed record SpanishDictArticle(EnglishSearchTerm SearchTerm, IReadOnlyL
 
 public interface ISpanishDictService
 {
-    Task<IReadOnlyList<SpanishDictArticle>> GetArticlesAsync(IReadOnlyList<EnglishSearchTerm> terms, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SpanishDictArticle>> GetArticlesAsync(
+        IReadOnlyList<EnglishSearchTerm> terms,
+        CancellationToken cancellationToken,
+        CancellationToken articleDeadline = default);
 }
 
 internal sealed class SpanishDictService(IHttpClientFactory clientFactory, ILogger<SpanishDictService> logger)
@@ -21,19 +24,29 @@ internal sealed class SpanishDictService(IHttpClientFactory clientFactory, ILogg
 
     public async Task<IReadOnlyList<SpanishDictArticle>> GetArticlesAsync(
         IReadOnlyList<EnglishSearchTerm> terms,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        CancellationToken articleDeadline = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var groups = terms.Where(t => !string.IsNullOrWhiteSpace(t.Term))
             .GroupBy(t => string.Join(' ', t.Term.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).ToLowerInvariant());
 
+        // The deadline ends this caller's wait, not downloads shared with other translations.
+        using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, articleDeadline);
         var articles = await Task.WhenAll(groups.Select(async group =>
         {
-            // Cancelling one translation must not cancel a download shared with another caller.
-            var candidates = await GetArticleAsync(group.Key).WaitAsync(cancellationToken);
-            return group.Select(term => new SpanishDictArticle(term, candidates));
+            try
+            {
+                var candidates = await GetArticleAsync(group.Key).WaitAsync(waiting.Token);
+                return group.Select(term => new SpanishDictArticle(term, candidates));
+            }
+            catch (OperationCanceledException) when (articleDeadline.IsCancellationRequested)
+            {
+                return Enumerable.Empty<SpanishDictArticle>();
+            }
         }));
 
+        cancellationToken.ThrowIfCancellationRequested();
         return articles.SelectMany(group => group).ToArray();
     }
 

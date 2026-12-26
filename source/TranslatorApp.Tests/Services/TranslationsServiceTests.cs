@@ -39,6 +39,102 @@ namespace TranslatorApp.Tests.Services
         #region Tests for TranslateAsync
 
         [TestMethod]
+        public async Task TranslateAsync_WhenSearchTermsStall_WaitsFourSecondsAfterTextIsReady()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            var output = CreateOutputWithOneDefinition();
+            var text = new TaskCompletionSource<Translation.TranslationOutput?>();
+            ai.Setup(s => s.TranslateAsync(It.IsAny<Translation.TranslationInput>(), It.IsAny<CancellationToken>()))
+                .Returns(text.Task);
+            var terms = new TaskCompletionSource<IReadOnlyList<Translation.EnglishSearchTerm>>();
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<Translation.DefinitionInput>(), It.IsAny<CancellationToken>()))
+                .Returns(terms.Task);
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            var pending = sut.TranslateAsync(word, "Danish", "Russian");
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            text.SetResult(output);
+            var result = await pending.WaitAsync(TimeSpan.FromSeconds(6));
+
+            elapsed.Elapsed.Should().BeCloseTo(TimeSpan.FromSeconds(4), TimeSpan.FromMilliseconds(750));
+            result.Definition.Headword.Translation.Should().Be(output.Definition.HeadwordTranslation);
+            ai.Verify(s => s.MatchIllustratedSensesAsync(It.IsAny<Translation.DefinitionInput>(),
+                It.IsAny<IReadOnlyList<SpanishDictArticle>>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task TranslateAsync_WhenOneArticleStalls_MatchesCompletedArticlesAfterTextIsReady()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
+            var output = CreateOutputWithOneDefinition();
+            var text = new TaskCompletionSource<Translation.TranslationOutput?>();
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            ai.Setup(s => s.TranslateAsync(It.IsAny<Translation.TranslationInput>(), It.IsAny<CancellationToken>()))
+                .Returns(text.Task);
+            Translation.EnglishSearchTerm[] terms = [new(1, 1, "treasure"), new(1, 2, "tax")];
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<Translation.DefinitionInput>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(terms);
+            const string url = "https://example.org/treasure.jpg";
+            var candidate = new IllustratedTranslation("treasure", "noun", "hoard of wealth", "tesoro", null, [], url);
+            SpanishDictArticle[] completed = [new SpanishDictArticle(terms[0], [candidate])];
+            var dictionary = _fixture.Freeze<Mock<ISpanishDictService>>();
+            dictionary.Setup(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>(), It.IsAny<CancellationToken>()))
+                .Returns(async (IReadOnlyList<Translation.EnglishSearchTerm> _, CancellationToken token, CancellationToken deadline) =>
+                {
+                    var cutoff = new TaskCompletionSource();
+                    using var registration = deadline.Register(() => cutoff.TrySetResult());
+                    await cutoff.Task.WaitAsync(token);
+                    return completed;
+                });
+            var images = new Translation.MeaningImageUrls();
+            images.Add(1, 1, url);
+            ai.Setup(s => s.MatchIllustratedSensesAsync(It.IsAny<Translation.DefinitionInput>(), completed, It.IsAny<CancellationToken>()))
+                .Returns(async (Translation.DefinitionInput _, IReadOnlyList<SpanishDictArticle> _, CancellationToken token) =>
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(3.5), token);
+                    return images;
+                });
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            var pending = sut.TranslateAsync(word, "Danish", "Russian");
+            text.SetResult(output);
+            var result = await pending.WaitAsync(TimeSpan.FromSeconds(9));
+
+            result.Definition.Headword.Translation.Should().Be(output.Definition.HeadwordTranslation);
+            result.Definition.Contexts.First().Meanings.First().ImageUrl.Should().Be(url);
+            ai.Verify(s => s.MatchIllustratedSensesAsync(It.IsAny<Translation.DefinitionInput>(), completed, It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task TranslateAsync_WhenMatchingIgnoresCancellation_ReturnsTextAfterFourSeconds()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
+            var output = CreateOutputWithOneDefinition();
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            ai.Setup(s => s.TranslateAsync(It.IsAny<Translation.TranslationInput>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(output);
+            Translation.EnglishSearchTerm[] terms = [new(1, 1, "tax")];
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<Translation.DefinitionInput>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(terms);
+            var dictionary = _fixture.Freeze<Mock<ISpanishDictService>>();
+            var candidate = new IllustratedTranslation("tax", "noun", "finance", "impuesto", null, [], "https://example.org/tax.jpg");
+            dictionary.Setup(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync([new SpanishDictArticle(terms[0], [candidate])]);
+            var matcher = new TaskCompletionSource<Translation.MeaningImageUrls>();
+            ai.Setup(s => s.MatchIllustratedSensesAsync(It.IsAny<Translation.DefinitionInput>(),
+                It.IsAny<IReadOnlyList<SpanishDictArticle>>(), It.IsAny<CancellationToken>())).Returns(matcher.Task);
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            var result = await sut.TranslateAsync(word, "Danish", "Russian").WaitAsync(TimeSpan.FromSeconds(7));
+
+            elapsed.Elapsed.Should().BeCloseTo(TimeSpan.FromSeconds(4), TimeSpan.FromMilliseconds(750));
+            result.Definition.Headword.Translation.Should().Be(output.Definition.HeadwordTranslation);
+            result.Definition.Contexts.SelectMany(c => c.Meanings).Should().OnlyContain(m => m.ImageUrl == null);
+        }
+
+        [TestMethod]
         [DataRow(false)]
         [DataRow(true)]
         public async Task TranslateAsync_WhenMatchingEnds_ReturnsTextAndOnlyConfirmedImages(bool matchingFails)
@@ -63,7 +159,7 @@ namespace TranslatorApp.Tests.Services
             var candidate = new IllustratedTranslation("treasure", "noun", "hoard of wealth", "tesoro", null, [], url);
             IReadOnlyList<SpanishDictArticle> articles = [new SpanishDictArticle(terms[0], [candidate])];
             var dictionary = _fixture.Freeze<Mock<ISpanishDictService>>();
-            dictionary.Setup(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>())).ReturnsAsync(articles);
+            dictionary.Setup(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>(), It.IsAny<CancellationToken>())).ReturnsAsync(articles);
             var match = ai.Setup(s => s.MatchIllustratedSensesAsync(It.IsAny<Translation.DefinitionInput>(), articles, It.IsAny<CancellationToken>()));
             if (matchingFails)
             {
@@ -98,12 +194,12 @@ namespace TranslatorApp.Tests.Services
             ai.Setup(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<Translation.DefinitionInput>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(terms);
             var dictionary = _fixture.Freeze<Mock<ISpanishDictService>>();
-            dictionary.Setup(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>())).ThrowsAsync(new TaskCanceledException());
+            dictionary.Setup(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>(), It.IsAny<CancellationToken>())).ThrowsAsync(new TaskCanceledException());
             var sut = CreateServiceWithDanishSearchEnabled();
 
             var result = await sut.TranslateAsync(word, "Danish", "Russian");
 
-            dictionary.Verify(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>()), Times.Once);
+            dictionary.Verify(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>(), It.IsAny<CancellationToken>()), Times.Once);
             result.Definition.Headword.Translation.Should().Be(output.Definition.HeadwordTranslation);
         }
 

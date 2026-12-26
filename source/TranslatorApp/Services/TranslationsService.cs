@@ -16,6 +16,8 @@ namespace TranslatorApp.Services
     {
         public const string DanishImagePhrasesFlag = "enable-danish-image-phrases";
 
+        private static readonly TimeSpan ImageLookupStageTimeout = TimeSpan.FromSeconds(4);
+
         private readonly ISpanishDictService _spanishDictService;
         private readonly ILaunchDarklyService _launchDarklyService;
         private readonly IOpenAITranslationService _openAITranslationService;
@@ -63,11 +65,14 @@ namespace TranslatorApp.Services
             if (wordModel.SourceLanguage == SourceLanguage.Danish)
             {
                 using var imageLookupCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                var danishImagesTask = GetDanishImagesAsync(translationInput.Definition, imageLookupCancellation.Token);
+                using var articleDeadline = CancellationTokenSource.CreateLinkedTokenSource(imageLookupCancellation.Token);
+                var danishImagesTask = GetDanishImagesAsync(translationInput.Definition, articleDeadline.Token, imageLookupCancellation.Token);
                 try
                 {
                     output = await translation;
-                    imageLookupCancellation.CancelAfter(TimeSpan.FromSeconds(5));
+                    // Search terms and downloads share the first stage. Matching gets a fresh budget.
+                    imageLookupCancellation.CancelAfter(ImageLookupStageTimeout + ImageLookupStageTimeout);
+                    articleDeadline.CancelAfter(ImageLookupStageTimeout);
                     imageUrls = await danishImagesTask;
                 }
                 finally
@@ -211,20 +216,23 @@ namespace TranslatorApp.Services
 
         internal async Task<MeaningImageUrls?> GetDanishImagesAsync(
             Models.Translation.DefinitionInput definition,
+            CancellationToken articleDeadline,
             CancellationToken cancellationToken)
         {
-            var articles = await GetSpanishDictArticlesForDanishMeaningsAsync(definition, cancellationToken);
+            var articles = await GetSpanishDictArticlesForDanishMeaningsAsync(definition, articleDeadline, cancellationToken);
             if (cancellationToken.IsCancellationRequested || !articles.Any(article => article.Candidates.Count > 0))
             {
                 return null;
             }
 
+            using var matching = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             try
             {
-                return await _openAITranslationService.MatchIllustratedSensesAsync(definition, articles, cancellationToken)
-                    .WaitAsync(cancellationToken);
+                matching.CancelAfter(ImageLookupStageTimeout);
+                return await _openAITranslationService.MatchIllustratedSensesAsync(definition, articles, matching.Token)
+                    .WaitAsync(matching.Token);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (matching.IsCancellationRequested)
             {
                 return null;
             }
@@ -237,17 +245,19 @@ namespace TranslatorApp.Services
 
         internal async Task<IReadOnlyList<SpanishDictArticle>> GetSpanishDictArticlesForDanishMeaningsAsync(
             Models.Translation.DefinitionInput definition,
+            CancellationToken articleDeadline,
             CancellationToken cancellationToken)
         {
-            var terms = await GetDanishSearchTermsAsync(definition, cancellationToken);
-            if (terms.Count == 0 || cancellationToken.IsCancellationRequested)
+            var terms = await GetDanishSearchTermsAsync(definition, articleDeadline);
+            if (terms.Count == 0 || articleDeadline.IsCancellationRequested)
             {
                 return [];
             }
 
             try
             {
-                return await _spanishDictService.GetArticlesAsync(terms, cancellationToken);
+                return await _spanishDictService.GetArticlesAsync(terms, cancellationToken, articleDeadline)
+                    .WaitAsync(cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {

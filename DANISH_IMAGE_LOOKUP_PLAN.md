@@ -55,8 +55,10 @@ images empty. Wikimedia request rejection remains unconfirmed.
    for a candidate ID or no match per meaning. Resolve IDs against the parsed
    candidates for that meaning. Leave ambiguous or invalid matches empty.
 
-7. **Return a single response.** Wait up to five seconds after the text is
-   ready. Return the translation and all completed matches through the existing
+7. **Return a single response.** Run search-term generation and article lookup
+   alongside translation. Once the text is ready, allow up to four more seconds
+   for those lookups. Match the available candidates in one call with its own
+   four-second timeout. The total additional wait is at most eight seconds. Return the translation and all completed matches through the existing
    per-meaning `ImageUrl` field. A failed or slow lookup must still allow the
    text and other successful matches through. The existing CopyWordsDA client
    already reads this field.
@@ -65,7 +67,7 @@ images empty. Wikimedia request rejection remains unconfirmed.
 
 - Run `dotnet test` from the Translations root. Cover distinct _skat_ meanings,
   repeated terms, cache reuse, ambiguous candidates, failed requests and the
-  five-second deadline.
+  four-second budgets for search and matching.
 - Check locally that CopyWordsDA displays the right image beside each meaning
   and handles an empty URL. Verify that disabling the flag skips image lookup
   and that other languages retain their existing behavior.
