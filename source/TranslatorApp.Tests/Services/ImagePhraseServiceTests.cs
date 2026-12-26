@@ -1,4 +1,3 @@
-using System.ClientModel;
 using System.Text.Json;
 using FluentAssertions;
 using Moq;
@@ -16,7 +15,7 @@ public class ImagePhraseServiceTests
     [TestMethod]
     public async Task GenerateAsync_SendsOneArticleWithUniqueIdsAcrossContexts()
     {
-        var chat = CreateClient("""{"results":[]}""");
+        var chat = ImageChatMock.CreateClient("""{"results":[]}""");
         using var caller = new CancellationTokenSource();
 
         await new ImagePhraseService(chat.Object).GenerateAsync(Article(), caller.Token);
@@ -39,7 +38,7 @@ public class ImagePhraseServiceTests
     [TestMethod]
     public async Task GenerateAsync_MapsReorderedIdsAndTrimsPhrases()
     {
-        var chat = CreateClient("""
+        var chat = ImageChatMock.CreateClient("""
             {"results":[{"id":4,"phrase":"house"},{"id":1,"phrase":" gold coins "},{"id":2,"phrase":null}]}
             """);
 
@@ -51,7 +50,7 @@ public class ImagePhraseServiceTests
     [TestMethod]
     public async Task GenerateAsync_SkipsDuplicatesUnknownIdsAndBlankPhrases()
     {
-        var chat = CreateClient("""
+        var chat = ImageChatMock.CreateClient("""
             {"results":[{"id":0,"phrase":"bad"},{"id":1,"phrase":"coins"},{"id":1,"phrase":null},
                         {"id":2,"phrase":" "},{"id":5,"phrase":"unknown"},{"id":3,"phrase":"person"}]}
             """);
@@ -64,7 +63,7 @@ public class ImagePhraseServiceTests
     [TestMethod]
     public async Task GenerateAsync_IncompleteResponse_ReturnsNoPhrases()
     {
-        var chat = CreateClient("""{"results":[{"id":1,"phrase":"coins"}]}""", ChatFinishReason.Length);
+        var chat = ImageChatMock.CreateClient("""{"results":[{"id":1,"phrase":"coins"}]}""", ChatFinishReason.Length);
 
         var result = await new ImagePhraseService(chat.Object).GenerateAsync(Article(), CancellationToken.None);
 
@@ -82,18 +81,6 @@ public class ImagePhraseServiceTests
                 new MeaningInput(2, "afgift", "noun", [])]),
              new ContextInput(2, "person", [new MeaningInput(1, "elsket person", "noun", ["min skat"]),
                 new MeaningInput(2, "andet", "noun", [])])]);
-    }
-
-    private static Mock<ChatClient> CreateClient(string json, ChatFinishReason reason = ChatFinishReason.Stop)
-    {
-        var chat = new Mock<ChatClient>();
-#pragma warning disable OPENAI001
-        var completion = OpenAIChatModelFactory.ChatCompletion(content: new ChatMessageContent(json), finishReason: reason);
-#pragma warning restore OPENAI001
-        chat.Setup(c => c.CompleteChatAsync(It.IsAny<IEnumerable<ChatMessage>>(), It.IsAny<ChatCompletionOptions>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(ClientResult.FromValue(completion, Mock.Of<System.ClientModel.Primitives.PipelineResponse>()));
-
-        return chat;
     }
 
     #endregion

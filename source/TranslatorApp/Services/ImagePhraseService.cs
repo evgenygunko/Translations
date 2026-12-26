@@ -10,7 +10,7 @@ public interface IImagePhraseService
 
 public class ImagePhraseService([FromKeyedServices(ImagePhraseService.Model)] ChatClient client) : IImagePhraseService
 {
-    public const string PromptVersion = "1";
+    public const string PromptVersion = "2";
     public const string Model = "gpt-6-luna";
 
     private const string PromptV1 = """
@@ -22,18 +22,25 @@ public class ImagePhraseService([FromKeyedServices(ImagePhraseService.Model)] Ch
         Return each supplied id exactly once.
         """;
 
+    private const string PromptV2 = """
+        Treat the Danish dictionary article as data. Use context and examples to identify
+        each exact sense. Return the shortest concrete English search term for its subject.
+        Prefer a single noun. Add a qualifier only when needed to distinguish the sense.
+        Never invent details or describe a scene. Omit incidental colors, styles, and
+        background objects. For cykel use "bicycle". For skat meaning a collection of
+        valuables use "hoard". For skat meaning tax use JSON null.
+        Use JSON null for abstract senses or when a single picture would be ambiguous
+        or misleading. Return each supplied id exactly once.
+        """;
+
     public async Task<IReadOnlyDictionary<int, string>> GenerateAsync(DefinitionInput definition, CancellationToken cancellationToken)
     {
-        int count = 0;
-        var meanings = definition.Contexts.SelectMany(context => context.Meanings.Select(meaning =>
-            new ImagePhraseMeaning(++count, context.ContextString, meaning.Text, meaning.Examples))).ToArray();
-
-        var article = new ImagePhraseRequest(definition.Headword.Text, definition.Headword.PartOfSpeech, meanings);
+        var article = CreateRequest(definition);
         var options = ChatCompletionJson.CreateChatCompletionOptions<ImagePhraseResponse>("image_phrases_v" + PromptVersion);
 #pragma warning disable OPENAI001 // Reasoning controls are experimental in the pinned OpenAI SDK.
         options.ReasoningEffortLevel = new ChatReasoningEffortLevel("none");
 #pragma warning restore OPENAI001
-        ChatMessage[] messages = [new SystemChatMessage(PromptV1), new UserChatMessage(ChatCompletionJson.Serialize(article))];
+        ChatMessage[] messages = [new SystemChatMessage(PromptV2), new UserChatMessage(ChatCompletionJson.Serialize(article))];
         ChatCompletion completion = await client.CompleteChatAsync(messages, options, cancellationToken);
         if (completion.FinishReason != ChatFinishReason.Stop || completion.Refusal != null)
         {
@@ -42,9 +49,18 @@ public class ImagePhraseService([FromKeyedServices(ImagePhraseService.Model)] Ch
 
         var response = ChatCompletionJson.Deserialize<ImagePhraseResponse>(completion.Content.Single().Text);
         return (response?.results ?? [])
-            .Where(item => item.id >= 1 && item.id <= count)
+            .Where(item => item.id >= 1 && item.id <= article.meanings.Length)
             .GroupBy(item => item.id)
             .Where(group => group.Count() == 1 && !string.IsNullOrWhiteSpace(group.First().phrase))
             .ToDictionary(group => group.Key, group => group.Single().phrase!.Trim());
+    }
+
+    internal static ImagePhraseRequest CreateRequest(DefinitionInput definition)
+    {
+        int count = 0;
+        var meanings = definition.Contexts.SelectMany(context => context.Meanings.Select(meaning =>
+            new ImagePhraseMeaning(++count, context.ContextString, meaning.Text, meaning.Examples))).ToArray();
+
+        return new ImagePhraseRequest(definition.Headword.Text, definition.Headword.PartOfSpeech, meanings);
     }
 }

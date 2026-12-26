@@ -14,6 +14,8 @@ public interface IWikimediaSearchService
 public sealed partial class WikimediaSearchService(HttpClient client, IMemoryCache cache, ILogger<WikimediaSearchService> logger)
     : IWikimediaSearchService
 {
+    internal const string UserAgent = "DanishDictionaryImageLookup/1.0";
+
     private const string Wikidata = "https://www.wikidata.org/w/api.php?format=json&";
     private const string Commons = "https://commons.wikimedia.org/w/api.php?format=json&formatversion=2&action=query"
         + "&prop=imageinfo|info&inprop=url&iiprop=url|mime|extmetadata&iiurlwidth=500"
