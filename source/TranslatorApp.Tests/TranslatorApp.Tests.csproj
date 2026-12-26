@@ -33,7 +33,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="TestData/Wikimedia/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="TestData\TranslationOutput_ES.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

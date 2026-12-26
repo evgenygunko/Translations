@@ -149,7 +149,7 @@ Content-Type: application/json
   });
 %}
 
-### Translate haj with optional Danish images (requires enable-danish-image-phrases)
+### Translate haj to Russian
 
 POST {{HostAddress}}/api/v3/Translation/LookUpWord?code={{code}}
 Content-Type: application/json
@@ -205,7 +205,6 @@ Content-Type: application/json
     client.assert(response.body.definition.contexts[0].meanings[0].lookupUrl === null, "Lookup URL is preserved");
     const meaning = response.body.definition.contexts[0].meanings[0];
     client.assert(meaning.imageUrl === null, "Danish image URL is blank");
-    client.assert(meaning.imageSearchPhrase == null || typeof meaning.imageSearchPhrase === "string", "Image search phrase is optional");
     client.assert(JSON.stringify(response.body.variants) === JSON.stringify([]), "variants are preserved");
     client.assert(JSON.stringify(response.body.expressions) === JSON.stringify([]), "expressions are preserved");
   });

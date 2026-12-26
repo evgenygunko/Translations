@@ -1,12 +1,10 @@
 ﻿// Ignore Spelling: Afeitar Coche App Slå
 
-using System.Text.Json;
 using AutoFixture;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
 using TranslatorApp.Models;
-using TranslatorApp.Models.Translation;
 using TranslatorApp.Services;
 
 namespace TranslatorApp.Tests.Services
@@ -40,80 +38,6 @@ namespace TranslatorApp.Tests.Services
         #region Tests for TranslateAsync
 
         [TestMethod]
-        public async Task TranslateAsync_KeepsCompletedMatchesWhenAnotherContextTimesOut()
-        {
-            var word = CreateWordModelForSlå();
-            var tax = new Meaning("afgift", null, "a", null, null, null, []);
-            var treasure = new Meaning("samling af kostbarheder", null, "a", null, null, null, [new Example("finde en skat", null)]);
-            word = word with
-            {
-                Word = "skat",
-                Definition = new Definition(new Headword("skat", null, null), "substantiv", "",
-                    [new Context("", "1", [tax]), new Context("", "2", [treasure])])
-            };
-            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
-            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
-            var phrases = _fixture.Freeze<Mock<IImagePhraseService>>();
-            phrases.Setup(p => p.GenerateAsync(It.IsAny<DefinitionInput>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new Dictionary<int, string> { [1] = "slow", [2] = "gold coins" });
-            var candidate = new ImageCandidate(12345, "File:Treasure.jpg", "Coins", "https://example.org/wiki/File:Treasure.jpg",
-                "https://example.org/treasure.jpg", "CC0", "https://creativecommons.org/publicdomain/zero/1.0/", null);
-            var matcher = _fixture.Freeze<Mock<IDanishImageMatcher>>();
-            using var caller = new CancellationTokenSource();
-            CancellationToken pending = default;
-            matcher.Setup(m => m.SelectAsync(It.IsAny<ImagePhraseRequest>(), It.IsAny<ImagePhraseMeaning>(), "slow", It.IsAny<CancellationToken>()))
-                .Returns(async (ImagePhraseRequest _, ImagePhraseMeaning _, string _, CancellationToken token) =>
-                {
-                    pending = token;
-                    await Task.Delay(Timeout.Infinite, token);
-                    throw new InvalidOperationException();
-                });
-            matcher.Setup(m => m.SelectAsync(It.IsAny<ImagePhraseRequest>(), It.IsAny<ImagePhraseMeaning>(), "gold coins", It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new ImageMatch(2, "treasure", "gold coins", [candidate], candidate, "selected", "query", "1", "vision", "1", null, null));
-            var translation = _fixture.Freeze<Mock<IOpenAITranslationService>>();
-            translation.Setup(t => t.TranslateAsync(It.IsAny<TranslationInput>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new TranslationOutput(new DefinitionOutput("translated", "english", [new ContextOutput(2, [new MeaningOutput(1, "second")])])));
-            var sut = _fixture.Create<TranslationsService>();
-
-            var result = await sut.TranslateAsync(word, "Danish", "Russian", caller.Token);
-
-            pending.Should().Be(caller.Token);
-            caller.Cancel();
-            phrases.Verify(p => p.GenerateAsync(It.IsAny<DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Once);
-            var meanings = result.Definition.Contexts.SelectMany(c => c.Meanings).ToArray();
-            meanings[0].ImageUrl.Should().BeNull();
-            meanings[1].Translation.Should().Be("second");
-            meanings[1].ImageUrl.Should().Be(candidate.ThumbnailUrl);
-            var json = JsonSerializer.Serialize(result, JsonSerializerOptions.Web);
-            json.Should().Contain("\"imageUrl\":\"" + candidate.ThumbnailUrl + "\"").And.NotContain("imageReview");
-        }
-
-        [TestMethod]
-        public async Task TranslateAsync_CallerCancellationInterruptsPendingImages()
-        {
-            using var caller = new CancellationTokenSource();
-            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
-            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
-            var phrases = _fixture.Freeze<Mock<IImagePhraseService>>();
-            var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
-            phrases.Setup(p => p.GenerateAsync(It.IsAny<DefinitionInput>(), It.IsAny<CancellationToken>()))
-                .Returns((DefinitionInput _, CancellationToken token) =>
-                {
-                    started.SetResult(token);
-                    return new TaskCompletionSource<IReadOnlyDictionary<int, string>>().Task;
-                });
-            var sut = _fixture.Create<TranslationsService>();
-            var lookup = sut.TranslateAsync(CreateWordModelForSlå(), "Danish", "Russian", caller.Token);
-            var imageToken = await started.Task.WaitAsync(TimeSpan.FromSeconds(2));
-            imageToken.Should().Be(caller.Token);
-            caller.Cancel();
-
-            Func<Task> action = () => lookup;
-            await action.Should().ThrowAsync<OperationCanceledException>();
-            imageToken.IsCancellationRequested.Should().BeTrue();
-        }
-
-        [TestMethod]
         public async Task TranslateAsync_CallsOpenAITranslationService()
         {
             WordModel wordModel = _fixture.Create<WordModel>();
@@ -128,55 +52,6 @@ namespace TranslatorApp.Tests.Services
             openAITranslationServiceMock.Verify(
                 x => x.TranslateAsync(It.IsAny<TranslatorApp.Models.Translation.TranslationInput>(), It.IsAny<CancellationToken>()),
                 Times.Once);
-        }
-
-
-        [TestMethod]
-        public async Task TranslateAsync_WhenDanishImagePhrasesFlagIsOn_CallsImagePhraseService()
-        {
-            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
-            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
-            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
-            var phrases = _fixture.Freeze<Mock<IImagePhraseService>>();
-            phrases.Setup(p => p.GenerateAsync(It.IsAny<DefinitionInput>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new Dictionary<int, string> { [1] = "gold coins" });
-            var matcher = _fixture.Freeze<Mock<IDanishImageMatcher>>();
-            var sut = _fixture.Create<TranslationsService>();
-
-            var result = await sut.TranslateAsync(word, "Danish", "Russian");
-
-            result.Definition.Contexts.First().Meanings.First().ImageSearchPhrase.Should().Be("gold coins");
-            matcher.Verify(m => m.SelectAsync(It.IsAny<ImagePhraseRequest>(), It.IsAny<ImagePhraseMeaning>(), "gold coins", It.IsAny<CancellationToken>()), Times.Once);
-            phrases.Verify(p => p.GenerateAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Once);
-        }
-
-        [TestMethod]
-        public async Task TranslateAsync_WhenDanishImagePhrasesFlagIsOff_DoesNotImagePhraseService()
-        {
-            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
-            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
-            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(false);
-            var phrases = _fixture.Freeze<Mock<IImagePhraseService>>();
-            var sut = _fixture.Create<TranslationsService>();
-
-            await sut.TranslateAsync(word, "Danish", "Russian");
-
-            _fixture.Freeze<Mock<IDanishImageMatcher>>().VerifyNoOtherCalls();
-            phrases.Verify(p => p.GenerateAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Never);
-        }
-
-        [TestMethod]
-        public async Task TranslateAsync_WhenSpanishWord_DoesNotImagePhraseService()
-        {
-            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Spanish };
-            var flags = _fixture.Freeze<Mock<ILaunchDarklyService>>();
-            flags.Setup(f => f.GetBooleanFlag(TranslationsService.DanishImagePhrasesFlag, false)).Returns(true);
-            var phrases = _fixture.Freeze<Mock<IImagePhraseService>>();
-            var sut = _fixture.Create<TranslationsService>();
-
-            await sut.TranslateAsync(word, "Spanish", "Russian");
-
-            phrases.Verify(p => p.GenerateAsync(It.IsAny<TranslatorApp.Models.Translation.DefinitionInput>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         #endregion

@@ -14,6 +14,7 @@ Always use named, strongly typed models. Ask the user for permission before usin
 
 ## Validation
 
+- Before creating a pull request, run `yarn prettier:fix-changed` from the repository root to format only changed files.
 - For backend changes, run `dotnet test` from this repository root.
 - For endpoint changes, also review the relevant request samples under `source/TranslatorApp/HttpTests`.
 - If validation cannot run because of environment limitations, report that explicitly.
