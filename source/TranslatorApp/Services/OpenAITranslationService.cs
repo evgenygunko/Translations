@@ -3,7 +3,6 @@
 using System.Diagnostics;
 using System.Text;
 using OpenAI.Chat;
-using TranslatorApp.Exceptions;
 using TranslatorApp.Models;
 using TranslatorApp.Models.Translation;
 
@@ -18,22 +17,16 @@ namespace TranslatorApp.Services
 
     public class OpenAITranslationService : IOpenAITranslationService
     {
-        public const string UseGpt6LunaFlag = "use-gpt-6-luna";
+        public const string Model = "gpt-6-luna";
 
-        private readonly ChatClient _legacyChatClient;
-        private readonly ChatClient _lunaChatClient;
-        private readonly ILaunchDarklyService _launchDarklyService;
+        private readonly ChatClient _chatClient;
         private readonly ILogger<OpenAITranslationService> _logger;
 
         public OpenAITranslationService(
-            [FromKeyedServices("gpt-4.1-mini")] ChatClient legacyChatClient,
-            [FromKeyedServices("gpt-6-luna")] ChatClient lunaChatClient,
-            ILaunchDarklyService launchDarklyService,
+            [FromKeyedServices(Model)] ChatClient chatClient,
             ILogger<OpenAITranslationService> logger)
         {
-            _legacyChatClient = legacyChatClient;
-            _lunaChatClient = lunaChatClient;
-            _launchDarklyService = launchDarklyService;
+            _chatClient = chatClient;
             _logger = logger;
         }
 
@@ -83,13 +76,12 @@ Meaning output fields:
 
             Stopwatch stopwatch = Stopwatch.StartNew();
 
-            string model = GetModel();
-            TranslationOutput? openAITranslations = await CallOpenAIAsync<TranslationOutput>(prompt.ToString(), model, cancellationToken);
+            TranslationOutput? openAITranslations = await CallOpenAIAsync<TranslationOutput>(prompt.ToString(), cancellationToken);
 
             stopwatch.Stop();
             _logger.LogInformation(new EventId((int)TranslatorAppEventId.TranslationReceived),
                     "The call to OpenAI Chat Completions API using {Model} took {TotalSeconds} seconds.",
-                    model, stopwatch.Elapsed.TotalSeconds);
+                    Model, stopwatch.Elapsed.TotalSeconds);
 
             return openAITranslations;
         }
@@ -126,51 +118,28 @@ destination language: ""{destinationLanguage}""";
 
             Stopwatch stopwatch = Stopwatch.StartNew();
 
-            string model = GetModel();
-            TranslationSuggestionsOutput? response = await CallOpenAIAsync<TranslationSuggestionsOutput>(prompt, model, cancellationToken);
+            TranslationSuggestionsOutput? response = await CallOpenAIAsync<TranslationSuggestionsOutput>(prompt, cancellationToken);
 
             stopwatch.Stop();
             _logger.LogInformation(new EventId((int)TranslatorAppEventId.TranslationSuggestionsReceived),
                     "The call to OpenAI Chat Completions API using {Model} took {TotalSeconds} seconds.",
-                    model, stopwatch.Elapsed.TotalSeconds);
+                    Model, stopwatch.Elapsed.TotalSeconds);
 
             return response?.results ?? [];
         }
 
         #endregion
 
-        #region Private Methods
-
-        private string GetModel()
-        {
-            try
-            {
-                return _launchDarklyService.GetBooleanFlag(UseGpt6LunaFlag, defaultValue: false)
-                    ? "gpt-6-luna" : "gpt-4.1-mini";
-            }
-            catch (LaunchDarklyGetFlagException ex)
-            {
-                _logger.LogWarning(ex, "Could not evaluate {Flag}; using gpt-4.1-mini", UseGpt6LunaFlag);
-                return "gpt-4.1-mini";
-            }
-        }
-
-        private async Task<T?> CallOpenAIAsync<T>(string prompt, string model, CancellationToken cancellationToken)
+        private async Task<T?> CallOpenAIAsync<T>(string prompt, CancellationToken cancellationToken)
         {
             List<ChatMessage> messages = new List<ChatMessage>() { new UserChatMessage(prompt) };
             ChatCompletionOptions options = ChatCompletionJson.CreateChatCompletionOptions<T>("translation_output");
-            bool useLuna = model == "gpt-6-luna";
-
-            if (useLuna)
-            {
 #pragma warning disable OPENAI001 // Reasoning controls are experimental in the pinned OpenAI SDK.
-                options.ReasoningEffortLevel = new ChatReasoningEffortLevel("none");
+            options.ReasoningEffortLevel = new ChatReasoningEffortLevel("none");
 #pragma warning restore OPENAI001
-            }
 
-            ChatClient chatClient = useLuna ? _lunaChatClient : _legacyChatClient;
-            _logger.LogInformation("Calling OpenAI Chat Completions API using {Model}", model);
-            ChatCompletion completion = await chatClient.CompleteChatAsync(messages, options, cancellationToken);
+            _logger.LogInformation("Calling OpenAI Chat Completions API using {Model}", Model);
+            ChatCompletion completion = await _chatClient.CompleteChatAsync(messages, options, cancellationToken);
 
             string json = completion.Content[0].Text;
 
@@ -178,6 +147,5 @@ destination language: ""{destinationLanguage}""";
             return translations;
         }
 
-        #endregion
     }
 }

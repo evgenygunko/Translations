@@ -91,8 +91,6 @@ public static class Program
                     AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate | System.Net.DecompressionMethods.Brotli
                 });
 
-            builder.Services.AddKeyedSingleton<ChatClient>("gpt-4.1-mini",
-                (_, _) => new ChatClient(model: "gpt-4.1-mini", apiKey: globalSettings.OpenAIApiKey));
             builder.Services.AddKeyedSingleton<ChatClient>("gpt-6-luna",
                 (_, _) => new ChatClient(model: "gpt-6-luna", apiKey: globalSettings.OpenAIApiKey));
 
