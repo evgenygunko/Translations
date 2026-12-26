@@ -3,9 +3,9 @@ using System.Text.Json;
 
 namespace TranslatorApp.Services;
 
-internal sealed record SpanishDictExample(string? TextEn, string? TextEs);
+public sealed record SpanishDictExample(string? TextEn, string? TextEs);
 
-internal sealed record IllustratedTranslation(
+public sealed record IllustratedTranslation(
     string Headword,
     string PartOfSpeech,
     string? SenseContext,
@@ -21,30 +21,38 @@ internal static class SpanishDictPageParser
 
     #region Public Methods
 
-    public static IReadOnlyList<IllustratedTranslation> Parse(string html)
+    public static IReadOnlyList<IllustratedTranslation> Parse(string html) => ParseEnglishArticle(html) ?? [];
+
+    public static IReadOnlyList<IllustratedTranslation>? ParseEnglishArticle(string html)
     {
         int start = html.IndexOf(ComponentData, StringComparison.Ordinal);
         if (start < 0)
         {
-            return [];
+            return null;
         }
 
         var assignment = html.AsSpan(start + ComponentData.Length).TrimStart();
         int end = assignment.IndexOf("</script>", StringComparison.OrdinalIgnoreCase);
         if (end < 0 || !assignment.StartsWith('='))
         {
-            return [];
+            return null;
         }
 
-        return ParseArticle(assignment[1..end].Trim().TrimEnd(';'));
+        return ReadArticle(assignment[1..end].Trim().TrimEnd(';'));
     }
 
-    public static IReadOnlyList<IllustratedTranslation> ParseArticle(ReadOnlySpan<char> json)
+    public static IReadOnlyList<IllustratedTranslation> ParseArticle(ReadOnlySpan<char> json) => ReadArticle(json) ?? [];
+
+    #endregion
+
+    #region Private Methods
+
+    private static IReadOnlyList<IllustratedTranslation>? ReadArticle(ReadOnlySpan<char> json)
     {
         var article = JsonSerializer.Deserialize<ComponentDataModel>(json, JsonSerializerOptions.Web)?.SdDictionaryResultsProps;
         if (article?.EntryLang != "en" || article.Entry?.Neodict == null)
         {
-            return [];
+            return null;
         }
 
         var results = new List<IllustratedTranslation>();
@@ -83,8 +91,6 @@ internal static class SpanishDictPageParser
         return results;
     }
 
-    #endregion
-
     private static string EncodeImageName(string fileName)
     {
         // SpanishDict's CDN expects the percent signs in these escapes to be encoded again.
@@ -97,6 +103,8 @@ internal static class SpanishDictPageParser
             .Replace(" ", "%20")
             .Replace("%", "%25");
     }
+
+    #endregion
 
     private sealed record ComponentDataModel(DictionaryResults? SdDictionaryResultsProps);
     private sealed record DictionaryResults(string? EntryLang, Entry? Entry);

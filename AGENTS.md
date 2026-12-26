@@ -10,6 +10,8 @@ In test classes, group all tests for the same method under test in one `#region 
 
 ## Coding conventions
 
+In method declarations, keep all parameters on the same line as the opening `(` or put each parameter on its own line, starting on the line immediately after `(`. Never group multiple parameters on a continuation line.
+
 Always use named, strongly typed models. Ask the user for permission before using an anonymous type such as `new { ... }`, and wait for explicit approval.
 
 Name unit tests `<MethodUnderTest>_<Condition>_<ExpectedResult>`. Start the condition with `When` or `If`. Use PascalCase for each part and separate the three parts with underscores.

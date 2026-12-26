@@ -15,15 +15,18 @@ namespace TranslatorApp.Services
     {
         public const string DanishImagePhrasesFlag = "enable-danish-image-phrases";
 
+        private readonly ISpanishDictService _spanishDictService;
         private readonly ILaunchDarklyService _launchDarklyService;
         private readonly IOpenAITranslationService _openAITranslationService;
         private readonly ILogger<TranslationsService> _logger;
 
         public TranslationsService(
+            ISpanishDictService spanishDictService,
             ILaunchDarklyService launchDarklyService,
             IOpenAITranslationService openAITranslationService,
             ILogger<TranslationsService> logger)
         {
+            _spanishDictService = spanishDictService;
             _launchDarklyService = launchDarklyService;
             _openAITranslationService = openAITranslationService;
             _logger = logger;
@@ -58,12 +61,12 @@ namespace TranslatorApp.Services
             if (wordModel.SourceLanguage == SourceLanguage.Danish)
             {
                 using var imageLookupCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                var danishSearchTermsTask = GetDanishSearchTermsAsync(translationInput.Definition, imageLookupCancellation.Token);
+                var danishArticlesTask = GetSpanishDictArticlesForDanishMeaningsAsync(translationInput.Definition, imageLookupCancellation.Token);
                 try
                 {
                     output = await translation;
                     imageLookupCancellation.CancelAfter(TimeSpan.FromSeconds(5));
-                    await danishSearchTermsTask;
+                    await danishArticlesTask;
                 }
                 finally
                 {
@@ -196,19 +199,45 @@ namespace TranslatorApp.Services
             return wordModelWithTranslations;
         }
 
-        internal async Task GetDanishSearchTermsAsync(Models.Translation.DefinitionInput definition, CancellationToken cancellationToken)
+        internal async Task<IReadOnlyList<SpanishDictArticle>> GetSpanishDictArticlesForDanishMeaningsAsync(
+            Models.Translation.DefinitionInput definition,
+            CancellationToken cancellationToken)
+        {
+            var terms = await GetDanishSearchTermsAsync(definition, cancellationToken);
+            if (terms.Count == 0 || cancellationToken.IsCancellationRequested)
+            {
+                return [];
+            }
+
+            try
+            {
+                return await _spanishDictService.GetArticlesAsync(terms, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return [];
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not retrieve SpanishDict articles");
+                return [];
+            }
+        }
+
+        internal async Task<IReadOnlyList<Models.Translation.EnglishSearchTerm>> GetDanishSearchTermsAsync(Models.Translation.DefinitionInput definition, CancellationToken cancellationToken)
         {
             try
             {
                 if (!_launchDarklyService.GetBooleanFlag(DanishImagePhrasesFlag) ||
                     !definition.Contexts.Any(context => context.Meanings.Any()))
                 {
-                    return;
+                    return [];
                 }
 
                 var terms = await _openAITranslationService.GenerateEnglishSearchTermsAsync(definition, cancellationToken)
                     .WaitAsync(cancellationToken);
                 _logger.LogInformation("Generated English image search terms for {Count} Danish meanings", terms.Count);
+                return terms;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -218,6 +247,8 @@ namespace TranslatorApp.Services
             {
                 _logger.LogWarning(ex, "Could not generate English search terms for Danish meanings");
             }
+
+            return [];
         }
 
         #endregion

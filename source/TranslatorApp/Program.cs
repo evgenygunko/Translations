@@ -76,6 +76,12 @@ public static class Program
 
             // Add custom services
             builder.Services.AddScoped<ITranslationsService, TranslationsService>();
+            builder.Services.AddHttpClient(nameof(SpanishDictService), client =>
+            {
+                client.BaseAddress = new Uri("https://www.spanishdict.com/");
+                client.Timeout = TimeSpan.FromSeconds(10);
+            });
+            builder.Services.AddSingleton<ISpanishDictService, SpanishDictService>();
             builder.Services.AddScoped<IOpenAITranslationService, OpenAITranslationService>();
             builder.Services.AddScoped<ISoundService, SoundService>();
             builder.Services.AddScoped<IValidator<SuggestionsRequest>, SuggestionsRequestValidator>();

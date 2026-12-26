@@ -39,6 +39,27 @@ namespace TranslatorApp.Tests.Services
         #region Tests for TranslateAsync
 
         [TestMethod]
+        public async Task TranslateAsync_WhenSpanishDictTimesOut_ReturnsTheTextTranslation()
+        {
+            var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
+            var output = CreateOutputWithOneDefinition();
+            var ai = _fixture.Freeze<Mock<IOpenAITranslationService>>();
+            ai.Setup(s => s.TranslateAsync(It.IsAny<Translation.TranslationInput>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(output);
+            IReadOnlyList<Translation.EnglishSearchTerm> terms = [new Translation.EnglishSearchTerm(1, 1, "treasure")];
+            ai.Setup(s => s.GenerateEnglishSearchTermsAsync(It.IsAny<Translation.DefinitionInput>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(terms);
+            var dictionary = _fixture.Freeze<Mock<ISpanishDictService>>();
+            dictionary.Setup(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>())).ThrowsAsync(new TaskCanceledException());
+            var sut = CreateServiceWithDanishSearchEnabled();
+
+            var result = await sut.TranslateAsync(word, "Danish", "Russian");
+
+            dictionary.Verify(s => s.GetArticlesAsync(terms, It.IsAny<CancellationToken>()), Times.Once);
+            result.Definition.Headword.Translation.Should().Be(output.Definition.HeadwordTranslation);
+        }
+
+        [TestMethod]
         public async Task TranslateAsync_EnabledDanishLookupStartsBeforeTranslationFinishesAndCanFailIndependently()
         {
             var word = _fixture.Create<WordModel>() with { SourceLanguage = SourceLanguage.Danish };
